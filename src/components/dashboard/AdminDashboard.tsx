@@ -64,7 +64,7 @@ export default function AdminDashboard() {
                     variant="outline"
                     size="sm"
                     className="gap-1"
-                    onClick={() => navigate(`/gestione/${conv.id}`)}
+                    onClick={() => navigate(`/modifica-conversazione/${conv.id}`)}
                   >
                     <Settings className="h-3 w-3" />
                     Gestisci
