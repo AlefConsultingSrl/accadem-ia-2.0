@@ -37,6 +37,32 @@ export async function streamChat({
   let textBuffer = "";
   let streamDone = false;
 
+  const processLine = (line: string) => {
+    if (line.endsWith("\r")) line = line.slice(0, -1);
+    if (line.startsWith(":") || line.trim() === "") return;
+    if (!line.startsWith("data: ")) return;
+
+    const jsonStr = line.slice(6).trim();
+    if (jsonStr === "[DONE]") return;
+
+    try {
+      const parsed = JSON.parse(jsonStr);
+
+      // Anthropic streaming format: content_block_delta events
+      if (parsed.type === "content_block_delta" && parsed.delta?.text) {
+        onDelta(parsed.delta.text);
+        return;
+      }
+
+      // OpenAI-compatible format fallback
+      const content = parsed.choices?.[0]?.delta?.content as string | undefined;
+      if (content) onDelta(content);
+    } catch {
+      // Incomplete JSON, put back
+      textBuffer = line + "\n" + textBuffer;
+    }
+  };
+
   while (!streamDone) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -44,44 +70,23 @@ export async function streamChat({
 
     let newlineIndex: number;
     while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-      let line = textBuffer.slice(0, newlineIndex);
+      const line = textBuffer.slice(0, newlineIndex);
       textBuffer = textBuffer.slice(newlineIndex + 1);
 
-      if (line.endsWith("\r")) line = line.slice(0, -1);
-      if (line.startsWith(":") || line.trim() === "") continue;
-      if (!line.startsWith("data: ")) continue;
-
-      const jsonStr = line.slice(6).trim();
-      if (jsonStr === "[DONE]") {
+      if (line.trim() === "event: message_stop") {
         streamDone = true;
         break;
       }
 
-      try {
-        const parsed = JSON.parse(jsonStr);
-        const content = parsed.choices?.[0]?.delta?.content as string | undefined;
-        if (content) onDelta(content);
-      } catch {
-        textBuffer = line + "\n" + textBuffer;
-        break;
-      }
+      processLine(line);
     }
   }
 
   // Final flush
   if (textBuffer.trim()) {
-    for (let raw of textBuffer.split("\n")) {
-      if (!raw) continue;
-      if (raw.endsWith("\r")) raw = raw.slice(0, -1);
-      if (raw.startsWith(":") || raw.trim() === "") continue;
-      if (!raw.startsWith("data: ")) continue;
-      const jsonStr = raw.slice(6).trim();
-      if (jsonStr === "[DONE]") continue;
-      try {
-        const parsed = JSON.parse(jsonStr);
-        const content = parsed.choices?.[0]?.delta?.content as string | undefined;
-        if (content) onDelta(content);
-      } catch { /* ignore */ }
+    for (const raw of textBuffer.split("\n")) {
+      if (!raw || !raw.trim()) continue;
+      processLine(raw);
     }
   }
 
