@@ -3,7 +3,7 @@ import { useParams, useNavigate, useBlocker } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { buildSystemPrompt } from "@/lib/systemPrompt";
+import { compileSystemPrompt } from "@/utils/systemPromptCompiler";
 import { streamChat, type ChatMessage } from "@/lib/chatStream";
 import { Button } from "@/components/ui/button";
 import { Send } from "lucide-react";
