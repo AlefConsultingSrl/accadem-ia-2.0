@@ -83,6 +83,55 @@ export default function Conversazione() {
     })();
   }, [conversationId]);
 
+  // Auto-start: AI speaks first when data is loaded
+  const hasAutoStarted = useRef(false);
+  useEffect(() => {
+    if (!dataLoaded || !systemPrompt || hasAutoStarted.current) return;
+    hasAutoStarted.current = true;
+
+    const autoStart = async () => {
+      setIsLoading(true);
+      let assistantSoFar = "";
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      // Hidden trigger message — NOT shown in UI
+      const triggerMessages: ChatMessage[] = [
+        { role: "user", content: "Inizia la conversazione" }
+      ];
+
+      const upsertFirst = (chunk: string) => {
+        assistantSoFar += chunk;
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last?.role === "assistant") {
+            return prev.map((m, i) =>
+              i === prev.length - 1 ? { ...m, content: assistantSoFar } : m
+            );
+          }
+          return [...prev, { role: "assistant", content: assistantSoFar }];
+        });
+      };
+
+      try {
+        await streamChat({
+          messages: triggerMessages,
+          systemPrompt,
+          onDelta: upsertFirst,
+          onDone: () => setIsLoading(false),
+          signal: controller.signal,
+        });
+      } catch (e: any) {
+        if (e.name !== "AbortError") {
+          toast({ title: "Errore", description: e.message || "Errore avvio conversazione.", variant: "destructive" });
+        }
+        setIsLoading(false);
+      }
+    };
+
+    autoStart();
+  }, [dataLoaded, systemPrompt]);
+
   // Navigation blocker
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
