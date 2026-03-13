@@ -83,6 +83,55 @@ export default function Conversazione() {
     })();
   }, [conversationId]);
 
+  // Auto-start: AI speaks first when data is loaded
+  const hasAutoStarted = useRef(false);
+  useEffect(() => {
+    if (!dataLoaded || !systemPrompt || hasAutoStarted.current) return;
+    hasAutoStarted.current = true;
+
+    const autoStart = async () => {
+      setIsLoading(true);
+      let assistantSoFar = "";
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      // Hidden trigger message — NOT shown in UI
+      const triggerMessages: ChatMessage[] = [
+        { role: "user", content: "Inizia la conversazione" }
+      ];
+
+      const upsertFirst = (chunk: string) => {
+        assistantSoFar += chunk;
+        setMessages((prev) => {
+          const last = prev[prev.length - 1];
+          if (last?.role === "assistant") {
+            return prev.map((m, i) =>
+              i === prev.length - 1 ? { ...m, content: assistantSoFar } : m
+            );
+          }
+          return [...prev, { role: "assistant", content: assistantSoFar }];
+        });
+      };
+
+      try {
+        await streamChat({
+          messages: triggerMessages,
+          systemPrompt,
+          onDelta: upsertFirst,
+          onDone: () => setIsLoading(false),
+          signal: controller.signal,
+        });
+      } catch (e: any) {
+        if (e.name !== "AbortError") {
+          toast({ title: "Errore", description: e.message || "Errore avvio conversazione.", variant: "destructive" });
+        }
+        setIsLoading(false);
+      }
+    };
+
+    autoStart();
+  }, [dataLoaded, systemPrompt]);
+
   // Navigation blocker
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
@@ -108,6 +157,12 @@ export default function Conversazione() {
     setInput("");
     setIsLoading(true);
 
+    // Build API messages: prepend hidden trigger so API sees full context
+    const apiMessages: ChatMessage[] = [
+      { role: "user", content: "Inizia la conversazione" },
+      ...newMessages,
+    ];
+
     let assistantSoFar = "";
     const controller = new AbortController();
     abortRef.current = controller;
@@ -127,7 +182,7 @@ export default function Conversazione() {
 
     try {
       await streamChat({
-        messages: newMessages,
+        messages: apiMessages,
         systemPrompt,
         onDelta: upsertAssistant,
         onDone: () => {
@@ -202,6 +257,7 @@ export default function Conversazione() {
     setMessages([]);
     setConversationEnded(false);
     setInput("");
+    hasAutoStarted.current = false; // Allow auto-start again
   };
 
   // Abandon
@@ -247,10 +303,9 @@ export default function Conversazione() {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
-        {messages.length === 0 && (
+        {messages.length === 0 && !isLoading && (
           <div className="text-center text-muted-foreground py-12">
-            <p className="font-display text-lg">Inizia la conversazione</p>
-            <p className="text-sm mt-1">Scrivi un messaggio per cominciare l'intervista.</p>
+            <p className="font-display text-lg">Avvio conversazione...</p>
           </div>
         )}
         {messages.map((msg, i) => (
