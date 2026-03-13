@@ -49,7 +49,7 @@ export type Database = {
       completed_conversations: {
         Row: {
           completed_at: string | null
-          conversation_id: string
+          conversation_id: string | null
           created_at: string | null
           filename: string | null
           full_transcript: Json | null
@@ -58,7 +58,7 @@ export type Database = {
         }
         Insert: {
           completed_at?: string | null
-          conversation_id: string
+          conversation_id?: string | null
           created_at?: string | null
           filename?: string | null
           full_transcript?: Json | null
@@ -67,7 +67,7 @@ export type Database = {
         }
         Update: {
           completed_at?: string | null
-          conversation_id?: string
+          conversation_id?: string | null
           created_at?: string | null
           filename?: string | null
           full_transcript?: Json | null
