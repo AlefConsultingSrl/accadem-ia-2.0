@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +13,25 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { cn } from "@/lib/utils";
+
+function NavItem({ to, label }: { to: string; label: string }) {
+  const { pathname } = useLocation();
+  const isActive = pathname === to;
+  return (
+    <Link
+      to={to}
+      className={cn(
+        "text-sm font-medium transition-colors",
+        isActive
+          ? "text-primary"
+          : "text-secondary-foreground hover:text-primary"
+      )}
+    >
+      {label}
+    </Link>
+  );
+}
 
 export default function AppHeader() {
   const { profile, signOut } = useAuth();
@@ -36,10 +54,15 @@ export default function AppHeader() {
 
         {/* Center: Navigation */}
         <nav className="hidden md:flex items-center gap-6">
-          <Link to="/" className="text-sm font-medium text-secondary-foreground hover:text-primary transition-colors">
-            Home
-          </Link>
-          {/* Future nav items will go here based on role */}
+          <NavItem to="/" label="Dashboard" />
+          {isAdmin && (
+            <>
+              <NavItem to="/nuova-conversazione" label="Nuova conversazione" />
+              <NavItem to="/archivio" label="Archivio" />
+              <NavItem to="/gestione" label="Gestione conversazioni" />
+            </>
+          )}
+          <NavItem to="/profilo" label="Profilo" />
         </nav>
 
         {/* Right: User info + logout */}
