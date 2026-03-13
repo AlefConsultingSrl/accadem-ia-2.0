@@ -1,0 +1,175 @@
+import { useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft, Check } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import LogicCanvas from "@/components/logic/LogicCanvas";
+import LogicTextModal from "@/components/logic/LogicTextModal";
+import type { AreaWithQuestions, LocalConnection } from "@/components/logic/types";
+
+export default function ModificaLogica() {
+  const { conversationId } = useParams<{ conversationId: string }>();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [areas, setAreas] = useState<AreaWithQuestions[]>([]);
+  const [connections, setConnections] = useState<LocalConnection[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalText, setModalText] = useState("");
+  const [editingConnection, setEditingConnection] = useState<LocalConnection | null>(null);
+  const [pendingConnection, setPendingConnection] = useState<{ fromId: string; toId: string; areaId: string } | null>(null);
+
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmMessage, setConfirmMessage] = useState("");
+  const [confirmAction, setConfirmAction] = useState<() => void>(() => {});
+
+  const showConfirm = (msg: string, action: () => void) => {
+    setConfirmMessage(msg);
+    setConfirmAction(() => action);
+    setConfirmOpen(true);
+  };
+
+  useEffect(() => {
+    if (!conversationId) return;
+    (async () => {
+      const { data: areasData } = await supabase
+        .from("areas")
+        .select("*")
+        .eq("conversation_id", conversationId)
+        .order("numero_area");
+
+      const areasWithQuestions: AreaWithQuestions[] = [];
+      for (const area of areasData || []) {
+        const { data: questions } = await supabase
+          .from("questions")
+          .select("*")
+          .eq("area_id", area.id)
+          .eq("is_freezed", false)
+          .order("numero_domanda");
+        areasWithQuestions.push({ ...area, questions: questions || [] });
+      }
+      setAreas(areasWithQuestions);
+
+      const areaIds = (areasData || []).map(a => a.id);
+      if (areaIds.length > 0) {
+        const { data: conns } = await supabase
+          .from("logical_connections")
+          .select("*")
+          .in("area_id", areaIds);
+        if (conns) {
+          setConnections(conns.map(c => ({ ...c, isNew: false })));
+        }
+      }
+
+      setLoading(false);
+    })();
+  }, [conversationId]);
+
+  const handleCreateConnection = (fromId: string, toId: string, areaId: string) => {
+    if (connections.some(c => c.question_from_id === fromId && c.question_to_id === toId)) {
+      toast({ title: "Errore", description: "Collegamento già esistente.", variant: "destructive" });
+      return;
+    }
+    setPendingConnection({ fromId, toId, areaId });
+    setModalText("");
+    setEditingConnection(null);
+    setModalOpen(true);
+  };
+
+  const handleEditConnection = (conn: LocalConnection) => {
+    setEditingConnection(conn);
+    setModalText(conn.logic_text);
+    setPendingConnection(null);
+    setModalOpen(true);
+  };
+
+  const handleDeleteConnection = (connId: string) => {
+    showConfirm("Sei sicuro di voler eliminare questo collegamento?", () => {
+      setConnections(prev => prev.filter(c => c.id !== connId));
+    });
+  };
+
+  const handleModalConfirm = () => {
+    if (!modalText.trim()) {
+      if (editingConnection) {
+        setConnections(prev => prev.filter(c => c.id !== editingConnection.id));
+      }
+      setModalOpen(false);
+      return;
+    }
+    if (editingConnection) {
+      setConnections(prev => prev.map(c => c.id === editingConnection.id ? { ...c, logic_text: modalText.trim() } : c));
+    } else if (pendingConnection) {
+      setConnections(prev => [...prev, {
+        id: crypto.randomUUID(),
+        area_id: pendingConnection.areaId,
+        question_from_id: pendingConnection.fromId,
+        question_to_id: pendingConnection.toId,
+        logic_text: modalText.trim(),
+        isNew: true,
+      }]);
+    }
+    setModalOpen(false);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const areaIds = areas.map(a => a.id);
+      if (areaIds.length > 0) {
+        await supabase.from("logical_connections").delete().in("area_id", areaIds);
+      }
+      if (connections.length > 0) {
+        const { error } = await supabase.from("logical_connections").insert(
+          connections.map(c => ({
+            area_id: c.area_id,
+            question_from_id: c.question_from_id,
+            question_to_id: c.question_to_id,
+            logic_text: c.logic_text,
+          }))
+        );
+        if (error) throw error;
+      }
+      toast({ title: "Successo", description: "Conversazione aggiornata con successo!" });
+      navigate("/gestione");
+    } catch (error: any) {
+      toast({ title: "Errore", description: error?.message || "Errore nel salvataggio.", variant: "destructive" });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <div className="container py-8 text-muted-foreground">Caricamento...</div>;
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-4rem)]">
+      <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card shrink-0">
+        <Button variant="outline" onClick={() => showConfirm("Tornare indietro? I collegamenti non salvati andranno persi.", () => navigate(`/modifica-conversazione/${conversationId}`))} className="gap-2" size="sm">
+          <ArrowLeft className="h-4 w-4" /> Indietro
+        </Button>
+        <h1 className="font-display text-xl font-bold">Modifica logica</h1>
+        <Button onClick={handleSave} disabled={saving} className="gap-2" size="sm">
+          <Check className="h-4 w-4" /> {saving ? "Salvataggio..." : "Conferma e registra"}
+        </Button>
+      </div>
+
+      <div className="flex-1 overflow-hidden">
+        <LogicCanvas
+          areas={areas}
+          connections={connections}
+          onCreateConnection={handleCreateConnection}
+          onEditConnection={handleEditConnection}
+          onDeleteConnection={handleDeleteConnection}
+        />
+      </div>
+
+      <LogicTextModal open={modalOpen} text={modalText} onTextChange={setModalText} onConfirm={handleModalConfirm} onCancel={() => setModalOpen(false)} isEditing={!!editingConnection} />
+      <ConfirmDialog open={confirmOpen} onOpenChange={setConfirmOpen} message={confirmMessage} onConfirm={() => { confirmAction(); setConfirmOpen(false); }} />
+    </div>
+  );
+}
