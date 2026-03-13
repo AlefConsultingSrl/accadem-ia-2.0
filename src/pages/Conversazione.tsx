@@ -3,12 +3,12 @@ import { useParams, useNavigate, useBlocker } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { buildSystemPrompt } from "@/lib/systemPrompt";
+import { compileSystemPrompt } from "@/utils/systemPromptCompiler";
 import { streamChat, type ChatMessage } from "@/lib/chatStream";
 import { Button } from "@/components/ui/button";
 import { Send } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import type { AreaWithQuestions } from "@/components/logic/types";
+
 import {
   AlertDialog,
   AlertDialogAction,
@@ -55,10 +55,10 @@ export default function Conversazione() {
   useEffect(() => {
     if (!conversationId) return;
     (async () => {
-      // Get conversation
+      // Get conversation name
       const { data: conv } = await supabase
         .from("conversations")
-        .select("*")
+        .select("nome")
         .eq("id", conversationId)
         .single();
 
@@ -69,32 +69,16 @@ export default function Conversazione() {
       }
       setConvName(conv.nome);
 
-      // Get areas with questions
-      const { data: areasData } = await supabase
-        .from("areas")
-        .select("*")
-        .eq("conversation_id", conversationId)
-        .order("numero_area");
-
-      const areasWithQuestions: AreaWithQuestions[] = [];
-      for (const area of areasData || []) {
-        const { data: questions } = await supabase
-          .from("questions")
-          .select("*")
-          .eq("area_id", area.id)
-          .order("numero_domanda");
-        areasWithQuestions.push({ ...area, questions: questions || [] });
+      // Compile system prompt dynamically
+      try {
+        const prompt = await compileSystemPrompt(conversationId);
+        setSystemPrompt(prompt);
+      } catch (err: any) {
+        toast({ title: "Errore", description: err.message || "Errore compilazione prompt.", variant: "destructive" });
+        navigate("/");
+        return;
       }
 
-      // Get logical connections
-      const areaIds = (areasData || []).map((a) => a.id);
-      const { data: connections } = await supabase
-        .from("logical_connections")
-        .select("*")
-        .in("area_id", areaIds.length > 0 ? areaIds : ["__none__"]);
-
-      const prompt = buildSystemPrompt(areasWithQuestions, connections || []);
-      setSystemPrompt(prompt);
       setDataLoaded(true);
     })();
   }, [conversationId]);
