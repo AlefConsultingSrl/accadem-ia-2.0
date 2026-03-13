@@ -182,7 +182,7 @@ export default function Conversazione() {
 
     try {
       await streamChat({
-        messages: newMessages,
+        messages: apiMessages,
         systemPrompt,
         onDelta: upsertAssistant,
         onDone: () => {
