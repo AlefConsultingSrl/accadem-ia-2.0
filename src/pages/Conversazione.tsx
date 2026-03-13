@@ -8,7 +8,7 @@ import { streamChat, type ChatMessage } from "@/lib/chatStream";
 import { Button } from "@/components/ui/button";
 import { Send } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
-import type { AreaWithQuestions } from "@/components/logic/types";
+
 import {
   AlertDialog,
   AlertDialogAction,
