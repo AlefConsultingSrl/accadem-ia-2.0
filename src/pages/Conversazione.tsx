@@ -303,10 +303,9 @@ export default function Conversazione() {
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
-        {messages.length === 0 && (
+        {messages.length === 0 && !isLoading && (
           <div className="text-center text-muted-foreground py-12">
-            <p className="font-display text-lg">Inizia la conversazione</p>
-            <p className="text-sm mt-1">Scrivi un messaggio per cominciare l'intervista.</p>
+            <p className="font-display text-lg">Avvio conversazione...</p>
           </div>
         )}
         {messages.map((msg, i) => (
