@@ -8,6 +8,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import AppLayout from "@/components/AppLayout";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
+import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -29,6 +30,7 @@ const App = () => (
               }
             >
               <Route path="/" element={<Index />} />
+              <Route path="/profilo" element={<Profile />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>
