@@ -157,6 +157,12 @@ export default function Conversazione() {
     setInput("");
     setIsLoading(true);
 
+    // Build API messages: prepend hidden trigger so API sees full context
+    const apiMessages: ChatMessage[] = [
+      { role: "user", content: "Inizia la conversazione" },
+      ...newMessages,
+    ];
+
     let assistantSoFar = "";
     const controller = new AbortController();
     abortRef.current = controller;
