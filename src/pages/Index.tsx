@@ -1,11 +1,22 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useAuth } from "@/contexts/AuthContext";
 
 const Index = () => {
+  const { profile } = useAuth();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <div className="flex min-h-[calc(100vh-4rem)] items-center justify-center">
+      <div className="text-center space-y-4 animate-fade-in">
+        <h1 className="font-display text-5xl font-bold text-foreground">
+          Accadem-IA
+        </h1>
+        <p className="text-lg text-muted-foreground italic font-display">
+          Radici nella tradizione, visione nel futuro
+        </p>
+        {profile && (
+          <p className="text-sm text-muted-foreground pt-4">
+            Benvenuto, {profile.nome} {profile.cognome} — ruolo: <span className="font-semibold text-primary">{profile.role}</span>
+          </p>
+        )}
       </div>
     </div>
   );
