@@ -257,6 +257,7 @@ export default function Conversazione() {
     setMessages([]);
     setConversationEnded(false);
     setInput("");
+    hasAutoStarted.current = false; // Allow auto-start again
   };
 
   // Abandon
