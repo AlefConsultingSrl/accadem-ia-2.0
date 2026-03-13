@@ -11,6 +11,7 @@ import Auth from "./pages/Auth";
 import Profile from "./pages/Profile";
 import NuovaConversazione from "./pages/NuovaConversazione";
 import Logica from "./pages/Logica";
+import Conversazione from "./pages/Conversazione";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +36,7 @@ const App = () => (
               <Route path="/profilo" element={<Profile />} />
               <Route path="/nuova-conversazione" element={<NuovaConversazione />} />
               <Route path="/logica/:conversationId" element={<Logica />} />
+              <Route path="/conversazione/:conversationId" element={<Conversazione />} />
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

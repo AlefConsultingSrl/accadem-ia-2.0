@@ -1,0 +1,361 @@
+import { useState, useEffect, useRef, useCallback } from "react";
+import { useParams, useNavigate, useBlocker } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { useToast } from "@/hooks/use-toast";
+import { buildSystemPrompt } from "@/lib/systemPrompt";
+import { streamChat, type ChatMessage } from "@/lib/chatStream";
+import { Button } from "@/components/ui/button";
+import { Send } from "lucide-react";
+import ConfirmDialog from "@/components/ConfirmDialog";
+import type { AreaWithQuestions } from "@/components/logic/types";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+const END_MARKER = "—FINE CONVERSAZIONE—";
+
+export default function Conversazione() {
+  const { conversationId } = useParams<{ conversationId: string }>();
+  const navigate = useNavigate();
+  const { profile } = useAuth();
+  const { toast } = useToast();
+
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [conversationEnded, setConversationEnded] = useState(false);
+  const [systemPrompt, setSystemPrompt] = useState("");
+  const [convName, setConvName] = useState("");
+  const [dataLoaded, setDataLoaded] = useState(false);
+
+  // Modal states
+  const [showEndModal, setShowEndModal] = useState(false);
+  const [showRestartConfirm, setShowRestartConfirm] = useState(false);
+  const [showAbandonModal, setShowAbandonModal] = useState(false);
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
+
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+
+  // Scroll to bottom
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+  useEffect(scrollToBottom, [messages]);
+
+  // Load conversation data
+  useEffect(() => {
+    if (!conversationId) return;
+    (async () => {
+      // Get conversation
+      const { data: conv } = await supabase
+        .from("conversations")
+        .select("*")
+        .eq("id", conversationId)
+        .single();
+
+      if (!conv) {
+        toast({ title: "Errore", description: "Conversazione non trovata.", variant: "destructive" });
+        navigate("/");
+        return;
+      }
+      setConvName(conv.nome);
+
+      // Get areas with questions
+      const { data: areasData } = await supabase
+        .from("areas")
+        .select("*")
+        .eq("conversation_id", conversationId)
+        .order("numero_area");
+
+      const areasWithQuestions: AreaWithQuestions[] = [];
+      for (const area of areasData || []) {
+        const { data: questions } = await supabase
+          .from("questions")
+          .select("*")
+          .eq("area_id", area.id)
+          .order("numero_domanda");
+        areasWithQuestions.push({ ...area, questions: questions || [] });
+      }
+
+      // Get logical connections
+      const areaIds = (areasData || []).map((a) => a.id);
+      const { data: connections } = await supabase
+        .from("logical_connections")
+        .select("*")
+        .in("area_id", areaIds.length > 0 ? areaIds : ["__none__"]);
+
+      const prompt = buildSystemPrompt(areasWithQuestions, connections || []);
+      setSystemPrompt(prompt);
+      setDataLoaded(true);
+    })();
+  }, [conversationId]);
+
+  // Navigation blocker
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      !conversationEnded &&
+      messages.length > 0 &&
+      currentLocation.pathname !== nextLocation.pathname
+  );
+
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      setShowAbandonModal(true);
+      setPendingNavigation(() => () => blocker.proceed());
+    }
+  }, [blocker.state]);
+
+  // Send message
+  const handleSend = async () => {
+    if (!input.trim() || isLoading || conversationEnded) return;
+
+    const userMsg: ChatMessage = { role: "user", content: input.trim() };
+    const newMessages = [...messages, userMsg];
+    setMessages(newMessages);
+    setInput("");
+    setIsLoading(true);
+
+    let assistantSoFar = "";
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    const upsertAssistant = (chunk: string) => {
+      assistantSoFar += chunk;
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (last?.role === "assistant") {
+          return prev.map((m, i) =>
+            i === prev.length - 1 ? { ...m, content: assistantSoFar } : m
+          );
+        }
+        return [...prev, { role: "assistant", content: assistantSoFar }];
+      });
+    };
+
+    try {
+      await streamChat({
+        messages: newMessages,
+        systemPrompt,
+        onDelta: upsertAssistant,
+        onDone: () => {
+          setIsLoading(false);
+          // Check for end marker
+          if (assistantSoFar.includes(END_MARKER)) {
+            setConversationEnded(true);
+            setShowEndModal(true);
+          }
+        },
+        signal: controller.signal,
+      });
+    } catch (e: any) {
+      if (e.name !== "AbortError") {
+        toast({ title: "Errore", description: e.message || "Errore nella comunicazione.", variant: "destructive" });
+      }
+      setIsLoading(false);
+    }
+  };
+
+  // Save transcript
+  const handleConfirmEnd = async () => {
+    if (!profile || !conversationId) return;
+    setShowEndModal(false);
+
+    const today = new Date();
+    const dateStr = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
+    const baseFilename = `${convName}${profile.cognome}${profile.nome}${dateStr}`;
+
+    // Check existing filenames for sequential numbering
+    const { data: existing } = await supabase
+      .from("completed_conversations")
+      .select("filename")
+      .eq("conversation_id", conversationId)
+      .eq("user_id", profile.id)
+      .like("filename", `${baseFilename}%`);
+
+    let filename = baseFilename;
+    if (existing && existing.length > 0) {
+      filename = `${baseFilename}_${existing.length}`;
+    }
+
+    const transcript = messages.map((m) => ({
+      role: m.role,
+      text: m.content,
+    }));
+
+    const { error } = await supabase.from("completed_conversations").insert({
+      conversation_id: conversationId,
+      user_id: profile.id,
+      full_transcript: transcript,
+      filename,
+      completed_at: today.toISOString(),
+    });
+
+    if (error) {
+      toast({ title: "Errore", description: "Errore nel salvataggio.", variant: "destructive" });
+    } else {
+      toast({ title: "Successo", description: "Conversazione salvata!" });
+      navigate("/");
+    }
+  };
+
+  // Restart
+  const handleRestart = () => {
+    setShowEndModal(false);
+    setShowRestartConfirm(true);
+  };
+
+  const handleConfirmRestart = () => {
+    setShowRestartConfirm(false);
+    setMessages([]);
+    setConversationEnded(false);
+    setInput("");
+  };
+
+  // Abandon
+  const handleAbandonConfirm = () => {
+    setShowAbandonModal(false);
+    if (pendingNavigation) pendingNavigation();
+  };
+
+  const handleAbandonCancel = () => {
+    setShowAbandonModal(false);
+    if (blocker.state === "blocked") blocker.reset();
+  };
+
+  // Handle key press
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  if (!dataLoaded) {
+    return <div className="container py-8 text-muted-foreground">Caricamento conversazione...</div>;
+  }
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-4rem)]">
+      {/* Header */}
+      <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card shrink-0">
+        <Button variant="outline" size="sm" onClick={() => {
+          if (messages.length > 0 && !conversationEnded) {
+            setShowAbandonModal(true);
+            setPendingNavigation(() => () => navigate("/"));
+          } else {
+            navigate("/");
+          }
+        }}>
+          ← Dashboard
+        </Button>
+        <h1 className="font-display text-lg font-bold truncate mx-4">{convName}</h1>
+        <div className="w-20" />
+      </div>
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+        {messages.length === 0 && (
+          <div className="text-center text-muted-foreground py-12">
+            <p className="font-display text-lg">Inizia la conversazione</p>
+            <p className="text-sm mt-1">Scrivi un messaggio per cominciare l'intervista.</p>
+          </div>
+        )}
+        {messages.map((msg, i) => (
+          <div
+            key={i}
+            className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
+          >
+            <div
+              className={`max-w-[75%] rounded-lg px-4 py-2 text-sm whitespace-pre-wrap ${
+                msg.role === "user"
+                  ? "bg-primary text-primary-foreground rounded-br-sm"
+                  : "bg-muted text-foreground rounded-bl-sm"
+              }`}
+            >
+              {msg.content}
+            </div>
+          </div>
+        ))}
+        {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
+          <div className="flex justify-start">
+            <div className="bg-muted text-muted-foreground rounded-lg px-4 py-2 text-sm">
+              Sto scrivendo...
+            </div>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input */}
+      <div className="border-t border-border bg-card px-4 py-3 shrink-0">
+        <div className="flex gap-2 items-end max-w-3xl mx-auto">
+          <textarea
+            className="scala-textarea flex-1"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={conversationEnded ? "Conversazione terminata" : "Scrivi un messaggio..."}
+            disabled={conversationEnded || isLoading}
+          />
+          <Button
+            onClick={handleSend}
+            disabled={!input.trim() || isLoading || conversationEnded}
+            size="icon"
+            className="shrink-0 h-10 w-10"
+          >
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
+      </div>
+
+      {/* End conversation modal */}
+      <AlertDialog open={showEndModal} onOpenChange={setShowEndModal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Conversazione terminata</AlertDialogTitle>
+            <AlertDialogDescription>
+              Vuoi confermare la conversazione?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col sm:flex-row gap-2">
+            <Button variant="outline" onClick={handleRestart}>
+              Ricomincio
+            </Button>
+            <AlertDialogAction onClick={handleConfirmEnd}>
+              Confermo
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Restart confirm */}
+      <ConfirmDialog
+        open={showRestartConfirm}
+        onOpenChange={setShowRestartConfirm}
+        title="Conferma ricomincio"
+        message="Scegliendo 'Ricomincio' perderai tutti i dati della conversazione effettuata: vuoi procedere?"
+        onConfirm={handleConfirmRestart}
+      />
+
+      {/* Abandon modal */}
+      <ConfirmDialog
+        open={showAbandonModal}
+        onOpenChange={(open) => {
+          if (!open) handleAbandonCancel();
+        }}
+        title="Abbandona conversazione"
+        message="Abbandonando perderai la conversazione in corso. Vuoi procedere?"
+        onConfirm={handleAbandonConfirm}
+      />
+    </div>
+  );
+}
