@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createBrowserRouter, RouterProvider, Navigate } from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,6 +12,10 @@ import Profile from "./pages/Profile";
 import NuovaConversazione from "./pages/NuovaConversazione";
 import Logica from "./pages/Logica";
 import Conversazione from "./pages/Conversazione";
+import Archivio from "./pages/Archivio";
+import GestioneConversazioni from "./pages/GestioneConversazioni";
+import ModificaConversazione from "./pages/ModificaConversazione";
+import ModificaLogica from "./pages/ModificaLogica";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +37,10 @@ const router = createBrowserRouter([
       { path: "/nuova-conversazione", element: <NuovaConversazione /> },
       { path: "/logica/:conversationId", element: <Logica /> },
       { path: "/conversazione/:conversationId", element: <Conversazione /> },
+      { path: "/archivio", element: <Archivio /> },
+      { path: "/gestione", element: <GestioneConversazioni /> },
+      { path: "/modifica-conversazione/:conversationId", element: <ModificaConversazione /> },
+      { path: "/modifica-logica/:conversationId", element: <ModificaLogica /> },
     ],
   },
   {

@@ -58,8 +58,8 @@ export default function AppHeader() {
           {isAdmin && (
             <>
               <NavItem to="/nuova-conversazione" label="Nuova conversazione" />
-              <NavItem to="/archivio" label="Archivio" />
               <NavItem to="/gestione" label="Gestione conversazioni" />
+              <NavItem to="/archivio" label="Archivio" />
             </>
           )}
           <NavItem to="/profilo" label="Profilo" />
