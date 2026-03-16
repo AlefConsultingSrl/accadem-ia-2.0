@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import altaLogoWhite from "@/assets/alta-logo-white.png";
+import PoweredByAlta from "@/components/PoweredByAlta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -94,7 +94,7 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-secondary px-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-secondary px-4 py-8">
       <Card className="w-full max-w-md bg-card border-border animate-fade-in">
         <CardHeader className="text-center space-y-2">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary">Accadem-IA</h1>
@@ -199,12 +199,7 @@ export default function Auth() {
         </CardContent>
       </Card>
 
-      <div className="mt-6 flex items-center justify-center gap-1.5 opacity-60">
-        <span className="text-xs text-secondary-foreground">Powered by</span>
-        <a href="https://altasystem.it/" target="_blank" rel="noopener noreferrer">
-          <img src={altaLogoWhite} alt="Alta System" className="h-4" />
-        </a>
-      </div>
+      <PoweredByAlta variant="dark" />
     </div>
   );
 }
