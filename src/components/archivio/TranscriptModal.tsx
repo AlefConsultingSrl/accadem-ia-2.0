@@ -89,9 +89,14 @@ export default function TranscriptModal({ open, onOpenChange, transcript, filena
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[85vh] flex flex-col">
+      <DialogContent className="max-w-2xl h-[85vh] max-h-[85vh] flex flex-col">
         <DialogHeader className="flex-row items-center justify-between gap-4">
-          <DialogTitle className="truncate">{filename}</DialogTitle>
+          <div className="min-w-0 flex-1">
+            <DialogTitle className="truncate">{filename}</DialogTitle>
+            <DialogDescription className="sr-only">
+              Visualizzazione completa del transcript della conversazione con opzioni di esportazione.
+            </DialogDescription>
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1 shrink-0">
