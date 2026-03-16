@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 import AppHeader from "./AppHeader";
+import PoweredByAlta from "./PoweredByAlta";
 
 export default function AppLayout() {
   return (
@@ -8,6 +9,7 @@ export default function AppLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
+      <PoweredByAlta variant="light" />
     </div>
   );
 }
