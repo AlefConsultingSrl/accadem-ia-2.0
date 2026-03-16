@@ -53,7 +53,7 @@ function MobileNavItem({ to, label, onClick }: { to: string; label: string; onCl
         "block py-3 px-4 text-base font-medium rounded-md transition-colors min-h-[44px] flex items-center",
         isActive
           ? "text-primary bg-primary/10"
-          : "text-foreground hover:bg-muted"
+          : "text-secondary-foreground hover:bg-secondary/80"
       )}
     >
       {label}
