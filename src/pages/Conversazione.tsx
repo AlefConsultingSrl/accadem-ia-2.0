@@ -145,7 +145,13 @@ export default function Conversazione() {
 
   // Send message
   const handleSend = async () => {
-    if (!input.trim() || isLoading || conversationEnded) return;
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+
+    if (!input.trim() || isLoading || conversationEnded) {
+      sendingRef.current = false;
+      return;
+    }
 
     const userMsg: ChatMessage = { role: "user", content: input.trim() };
     const newMessages = [...messages, userMsg];
@@ -194,6 +200,8 @@ export default function Conversazione() {
         toast({ title: "Errore", description: e.message || "Errore nella comunicazione.", variant: "destructive" });
       }
       setIsLoading(false);
+    } finally {
+      sendingRef.current = false;
     }
   };
 
