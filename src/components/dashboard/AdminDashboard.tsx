@@ -22,10 +22,10 @@ export default function AdminDashboard() {
   });
 
   return (
-    <div className="container py-8 space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl font-bold">Dashboard</h1>
-        <Button onClick={() => navigate("/nuova-conversazione")} className="gap-2">
+    <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold">Dashboard</h1>
+        <Button onClick={() => navigate("/nuova-conversazione")} className="gap-2 min-h-[44px]">
           <Plus className="h-4 w-4" />
           Crea nuova conversazione
         </Button>
@@ -43,18 +43,18 @@ export default function AdminDashboard() {
         <div className="space-y-3">
           {conversations?.map((conv) => (
             <Card key={conv.id}>
-              <CardContent className="flex items-center justify-between py-4">
-                <div className="flex items-center gap-3">
-                  <span className="font-medium text-foreground">{conv.nome}</span>
-                  <Badge variant={conv.status === "active" ? "default" : "secondary"}>
+              <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="font-medium text-foreground truncate">{conv.nome}</span>
+                  <Badge variant={conv.status === "active" ? "default" : "secondary"} className="shrink-0">
                     {conv.status === "active" ? "Attiva" : "Congelata"}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="gap-1"
+                    className="gap-1 min-h-[44px] sm:min-h-0"
                     onClick={() => navigate(`/conversazione/${conv.id}`)}
                   >
                     <Play className="h-3 w-3" />
@@ -63,7 +63,7 @@ export default function AdminDashboard() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="gap-1"
+                    className="gap-1 min-h-[44px] sm:min-h-0"
                     onClick={() => navigate(`/modifica-conversazione/${conv.id}`)}
                   >
                     <Settings className="h-3 w-3" />

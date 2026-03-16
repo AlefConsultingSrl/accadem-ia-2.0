@@ -21,8 +21,8 @@ export default function GuestDashboard() {
   });
 
   return (
-    <div className="container py-8 space-y-6 animate-fade-in">
-      <h1 className="font-display text-3xl font-bold">Dashboard</h1>
+    <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
+      <h1 className="font-display text-2xl sm:text-3xl font-bold">Dashboard</h1>
 
       {isLoading ? (
         <p className="text-muted-foreground">Caricamento...</p>
@@ -40,8 +40,8 @@ export default function GuestDashboard() {
               className="cursor-pointer hover:border-primary transition-colors"
               onClick={() => navigate(`/conversazione/${conv.id}`)}
             >
-              <CardContent className="flex items-center gap-3 py-4">
-                <MessageSquare className="h-4 w-4 text-primary" />
+              <CardContent className="flex items-center gap-3 py-4 min-h-[56px]">
+                <MessageSquare className="h-4 w-4 text-primary shrink-0" />
                 <span className="font-medium text-foreground">{conv.nome}</span>
               </CardContent>
             </Card>
