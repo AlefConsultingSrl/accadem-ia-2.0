@@ -94,11 +94,108 @@ export default function Auth() {
   };
 
   return (
-   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-secondary px-4 py-8">
       <Card className="w-full max-w-md bg-card border-border animate-fade-in">
         <CardHeader className="text-center space-y-2">
-...
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary">Accadem-IA</h1>
+          <p className="text-sm text-muted-foreground italic font-display">
+            Radici nella tradizione, visione nel futuro
+          </p>
+          <CardTitle className="text-xl pt-4">
+            {isLogin ? "Accedi" : "Registrati"}
+          </CardTitle>
+          <CardDescription>
+            {isLogin
+              ? "Inserisci le tue credenziali per accedere"
+              : "Crea il tuo account per iniziare"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={isLogin ? handleLogin : handleRegister} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="username">Username</Label>
+              <Input
+                id="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value.trim())}
+                required
+                placeholder="Il tuo username"
+                autoComplete="username"
+                className="min-h-[44px]"
+              />
+            </div>
+
+            {!isLogin && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="nome">Nome</Label>
+                  <Input
+                    id="nome"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    required
+                    placeholder="Nome"
+                    className="min-h-[44px]"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="cognome">Cognome</Label>
+                  <Input
+                    id="cognome"
+                    value={cognome}
+                    onChange={(e) => setCognome(e.target.value)}
+                    required
+                    placeholder="Cognome"
+                    className="min-h-[44px]"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+                placeholder={isLogin ? "La tua password" : "Minimo 12 caratteri"}
+                autoComplete={isLogin ? "current-password" : "new-password"}
+                className="min-h-[44px]"
+              />
+            </div>
+
+            {!isLogin && (
+              <div className="space-y-2">
+                <Label htmlFor="passwordConfirm">Ripeti Password</Label>
+                <Input
+                  id="passwordConfirm"
+                  type="password"
+                  value={passwordConfirm}
+                  onChange={(e) => setPasswordConfirm(e.target.value)}
+                  required
+                  placeholder="Ripeti la password"
+                  autoComplete="new-password"
+                  className="min-h-[44px]"
+                />
+              </div>
+            )}
+
+            <Button type="submit" className="w-full min-h-[44px]" disabled={loading}>
+              {loading ? "Caricamento..." : isLogin ? "Accedi" : "Registrati"}
+            </Button>
+          </form>
+
+          <div className="mt-4 text-center">
+            <button
+              type="button"
+              onClick={() => setIsLogin(!isLogin)}
+              className="text-sm text-primary hover:underline py-2"
+            >
+              {isLogin ? "Non hai un account? Registrati" : "Hai già un account? Accedi"}
+            </button>
+          </div>
         </CardContent>
       </Card>
 
