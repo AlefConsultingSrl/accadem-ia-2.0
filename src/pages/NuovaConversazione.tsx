@@ -34,7 +34,6 @@ export default function NuovaConversazione() {
   ]);
   const [saving, setSaving] = useState(false);
 
-  // Confirm dialog state
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmAction, setConfirmAction] = useState<() => void>(() => {});
@@ -45,7 +44,6 @@ export default function NuovaConversazione() {
     setConfirmOpen(true);
   };
 
-  // Check if there's unsaved data
   const hasData = nome.trim().length > 0 || areas.some(a => a.contenuto_testo.trim().length > 0 || a.questions.length > 0);
 
   const handleBack = () => {
@@ -56,7 +54,6 @@ export default function NuovaConversazione() {
     }
   };
 
-  // Area operations
   const updateAreaText = (areaIdx: number, text: string) => {
     setAreas(prev => prev.map((a, i) => i === areaIdx ? { ...a, contenuto_testo: text } : a));
   };
@@ -71,7 +68,6 @@ export default function NuovaConversazione() {
     });
   };
 
-  // Question operations
   const addQuestion = (areaIdx: number) => {
     setAreas(prev => prev.map((a, i) =>
       i === areaIdx
@@ -106,7 +102,6 @@ export default function NuovaConversazione() {
     ));
   };
 
-  // Validation
   const validate = (): boolean => {
     if (!nome.trim()) {
       toast({ title: "Errore", description: "Inserisci un nome per la conversazione.", variant: "destructive" });
@@ -131,13 +126,11 @@ export default function NuovaConversazione() {
     return true;
   };
 
-  // Save and proceed
   const handleConfirmAndProceed = async () => {
     if (!validate()) return;
     setSaving(true);
 
     try {
-      // Check unique conversation name
       const { data: existing } = await supabase
         .from("conversations")
         .select("id")
@@ -150,7 +143,6 @@ export default function NuovaConversazione() {
         return;
       }
 
-      // Create conversation
       const { data: conv, error: convError } = await supabase
         .from("conversations")
         .insert({ nome: nome.trim() })
@@ -159,7 +151,6 @@ export default function NuovaConversazione() {
 
       if (convError || !conv) throw convError;
 
-      // Create areas and questions
       for (let i = 0; i < areas.length; i++) {
         const { data: areaData, error: areaError } = await supabase
           .from("areas")
@@ -173,7 +164,6 @@ export default function NuovaConversazione() {
 
         if (areaError || !areaData) throw areaError;
 
-        // Insert questions for this area
         if (areas[i].questions.length > 0) {
           const questionsToInsert = areas[i].questions.map((q, j) => ({
             area_id: areaData.id,
@@ -191,7 +181,6 @@ export default function NuovaConversazione() {
       }
 
       toast({ title: "Successo", description: "Conversazione creata con successo!" });
-      // Navigate to logic page (Prompt 4) — for now go to dashboard
       navigate(`/logica/${conv.id}`);
     } catch (error: any) {
       toast({ title: "Errore", description: error?.message || "Errore nel salvataggio.", variant: "destructive" });
@@ -201,10 +190,9 @@ export default function NuovaConversazione() {
   };
 
   return (
-    <div className="container py-8 max-w-3xl animate-fade-in">
-      <h1 className="font-display text-3xl font-bold mb-6">Setup temi</h1>
+    <div className="container py-6 sm:py-8 max-w-3xl animate-fade-in px-4 sm:px-6">
+      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">Setup temi</h1>
 
-      {/* Conversation name */}
       <div className="mb-6 space-y-2">
         <Label htmlFor="conv-nome" className="text-base font-semibold">Nome conversazione</Label>
         <Input
@@ -212,20 +200,18 @@ export default function NuovaConversazione() {
           value={nome}
           onChange={(e) => setNome(e.target.value)}
           placeholder="Inserisci il nome della conversazione"
-          className="text-base"
+          className="text-base min-h-[44px]"
         />
       </div>
 
-      {/* Areas */}
       <div className="space-y-6">
         {areas.map((area, areaIdx) => {
           const areaNum = areaIdx + 1;
           const areaEmpty = area.contenuto_testo.length > 0 && area.contenuto_testo.trim() === "";
 
           return (
-            <div key={area.localId} className="border border-border rounded-lg p-4 space-y-4 bg-card">
-              {/* Area header */}
-              <div className="flex items-start gap-3">
+            <div key={area.localId} className="border border-border rounded-lg p-3 sm:p-4 space-y-4 bg-card">
+              <div className="flex items-start gap-2 sm:gap-3">
                 <span className="text-sm font-mono font-semibold text-primary mt-2 shrink-0">
                   [{areaNum}.0]
                 </span>
@@ -242,7 +228,7 @@ export default function NuovaConversazione() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-8 w-8"
+                    className="h-10 w-10 sm:h-8 sm:w-8"
                     onClick={() => addQuestion(areaIdx)}
                     title="Aggiungi domanda"
                   >
@@ -251,7 +237,7 @@ export default function NuovaConversazione() {
                   <Button
                     variant="outline"
                     size="icon"
-                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive"
                     onClick={() => deleteArea(areaIdx)}
                     title="Elimina area"
                     disabled={areas.length <= 1}
@@ -261,11 +247,10 @@ export default function NuovaConversazione() {
                 </div>
               </div>
 
-              {/* Questions for this area */}
               {area.questions.map((q, qIdx) => {
                 const qEmpty = q.contenuto_testo.length > 0 && q.contenuto_testo.trim() === "";
                 return (
-                  <div key={q.localId} className="flex items-start gap-3 ml-8">
+                  <div key={q.localId} className="flex items-start gap-2 sm:gap-3 ml-2 sm:ml-8">
                     <span className="text-sm font-mono font-semibold text-muted-foreground mt-2 shrink-0">
                       [{areaNum}.{qIdx + 1}]
                     </span>
@@ -282,7 +267,7 @@ export default function NuovaConversazione() {
                       <Button
                         variant="outline"
                         size="icon"
-                        className={`h-8 w-8 ${q.is_freezed ? "bg-accent text-accent-foreground" : ""}`}
+                        className={`h-10 w-10 sm:h-8 sm:w-8 ${q.is_freezed ? "bg-accent text-accent-foreground" : ""}`}
                         onClick={() => toggleFreeze(areaIdx, qIdx)}
                         title={q.is_freezed ? "Sblocca" : "Congela"}
                       >
@@ -291,7 +276,7 @@ export default function NuovaConversazione() {
                       <Button
                         variant="outline"
                         size="icon"
-                        className="h-8 w-8 text-destructive hover:text-destructive"
+                        className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive"
                         onClick={() => deleteQuestion(areaIdx, qIdx)}
                         title="Elimina domanda"
                       >
@@ -302,13 +287,12 @@ export default function NuovaConversazione() {
                 );
               })}
 
-              {/* Add question hint (appears when area has text) */}
               {area.contenuto_testo.trim().length > 0 && (
-                <div className="ml-8">
+                <div className="ml-2 sm:ml-8">
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-xs text-muted-foreground gap-1"
+                    className="text-xs text-muted-foreground gap-1 min-h-[44px] sm:min-h-0"
                     onClick={() => addQuestion(areaIdx)}
                   >
                     <Plus className="h-3 w-3" />
@@ -320,23 +304,21 @@ export default function NuovaConversazione() {
           );
         })}
 
-        {/* Add new area (appears when last area has text) */}
         {areas.length > 0 && areas[areas.length - 1].contenuto_testo.trim().length > 0 && (
-          <Button variant="outline" className="w-full gap-2" onClick={addArea}>
+          <Button variant="outline" className="w-full gap-2 min-h-[44px]" onClick={addArea}>
             <Plus className="h-4 w-4" />
             Aggiungi area
           </Button>
         )}
       </div>
 
-      {/* Bottom navigation */}
       <div className="flex justify-between mt-8 pt-6 border-t border-border">
-        <Button variant="outline" onClick={handleBack} className="gap-2">
+        <Button variant="outline" onClick={handleBack} className="gap-2 min-h-[44px]">
           <ArrowLeft className="h-4 w-4" />
-          Indietro
+          <span className="hidden sm:inline">Indietro</span>
         </Button>
-        <Button onClick={handleConfirmAndProceed} disabled={saving} className="gap-2">
-          {saving ? "Salvataggio..." : "Conferma e procedi"}
+        <Button onClick={handleConfirmAndProceed} disabled={saving} className="gap-2 min-h-[44px]">
+          {saving ? "Salvataggio..." : <><span className="hidden sm:inline">Conferma e procedi</span><span className="sm:hidden">Procedi</span></>}
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>
