@@ -37,7 +37,6 @@ export default function Profile() {
   };
 
   const handleSubmitClick = () => {
-    // Validations
     if (hasPasswordChange) {
       if (newPassword.length < 12) {
         toast({ title: "Errore", description: "La password deve avere almeno 12 caratteri.", variant: "destructive" });
@@ -62,9 +61,7 @@ export default function Profile() {
     setLoading(true);
 
     try {
-      // Update username if changed
       if (usernameChanged) {
-        // Check uniqueness
         const { data: existing } = await supabase
           .from("users")
           .select("id")
@@ -85,11 +82,9 @@ export default function Profile() {
 
         if (error) throw error;
 
-        // Update auth email to match
         await supabase.auth.updateUser({ email: `${username}@accademia.local` });
       }
 
-      // Update password if provided
       if (hasPasswordChange) {
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         if (error) throw error;
@@ -99,7 +94,6 @@ export default function Profile() {
       setNewPassword("");
       setConfirmPassword("");
 
-      // Reload profile
       window.location.reload();
     } catch (error: any) {
       toast({ title: "Errore", description: error.message || "Errore nell'aggiornamento.", variant: "destructive" });
@@ -111,37 +105,35 @@ export default function Profile() {
   if (!profile) return null;
 
   return (
-    <div className="container py-8 max-w-lg animate-fade-in">
-      <h1 className="font-display text-3xl font-bold mb-6">Profilo</h1>
+    <div className="container py-6 sm:py-8 max-w-lg animate-fade-in px-4 sm:px-6">
+      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">Profilo</h1>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">I tuoi dati</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Non-editable fields */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>Nome</Label>
-              <Input value={profile.nome} disabled />
+              <Input value={profile.nome} disabled className="min-h-[44px]" />
             </div>
             <div className="space-y-2">
               <Label>Cognome</Label>
-              <Input value={profile.cognome} disabled />
+              <Input value={profile.cognome} disabled className="min-h-[44px]" />
             </div>
           </div>
 
-          {/* Username */}
           <div className="space-y-2">
             <Label htmlFor="username">Username</Label>
             <Input
               id="username"
               value={username}
               onChange={(e) => setUsername(e.target.value.trim())}
+              className="min-h-[44px]"
             />
           </div>
 
-          {/* Password change */}
           <div className="space-y-2">
             <Label htmlFor="newPassword">Nuova Password</Label>
             <Input
@@ -150,6 +142,7 @@ export default function Profile() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Minimo 12 caratteri (lascia vuoto per non cambiare)"
+              className="min-h-[44px]"
             />
           </div>
           <div className="space-y-2">
@@ -160,22 +153,21 @@ export default function Profile() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Ripeti la nuova password"
+              className="min-h-[44px]"
             />
           </div>
 
-          {/* Actions */}
           <div className="flex gap-3 pt-2">
-            <Button onClick={handleSubmitClick} disabled={loading}>
+            <Button onClick={handleSubmitClick} disabled={loading} className="min-h-[44px]">
               {loading ? "Salvataggio..." : "Conferma"}
             </Button>
-            <Button variant="outline" onClick={handleCancel} disabled={loading}>
+            <Button variant="outline" onClick={handleCancel} disabled={loading} className="min-h-[44px]">
               Annulla
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      {/* Confirmation dialog */}
       <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>

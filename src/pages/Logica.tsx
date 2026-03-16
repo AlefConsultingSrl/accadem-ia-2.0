@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -19,13 +19,11 @@ export default function Logica() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  // Modal state
   const [modalOpen, setModalOpen] = useState(false);
   const [modalText, setModalText] = useState("");
   const [editingConnection, setEditingConnection] = useState<LocalConnection | null>(null);
   const [pendingConnection, setPendingConnection] = useState<{ fromId: string; toId: string; areaId: string } | null>(null);
 
-  // Confirm dialog
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmAction, setConfirmAction] = useState<() => void>(() => {});
@@ -36,7 +34,6 @@ export default function Logica() {
     setConfirmOpen(true);
   };
 
-  // Load data
   useEffect(() => {
     if (!conversationId) return;
     (async () => {
@@ -60,7 +57,6 @@ export default function Logica() {
       }
       setAreas(areasWithQuestions);
 
-      // Load existing connections
       const { data: conns } = await supabase
         .from("logical_connections")
         .select("*")
@@ -81,9 +77,7 @@ export default function Logica() {
     })();
   }, [conversationId]);
 
-  // Create connection
   const handleCreateConnection = (fromId: string, toId: string, areaId: string) => {
-    // Check duplicate
     const exists = connections.some(c =>
       c.question_from_id === fromId && c.question_to_id === toId
     );
@@ -97,7 +91,6 @@ export default function Logica() {
     setModalOpen(true);
   };
 
-  // Edit connection
   const handleEditConnection = (conn: LocalConnection) => {
     setEditingConnection(conn);
     setModalText(conn.logic_text);
@@ -105,21 +98,17 @@ export default function Logica() {
     setModalOpen(true);
   };
 
-  // Delete connection
   const handleDeleteConnection = (connId: string) => {
     showConfirm("Sei sicuro di voler eliminare questo collegamento?", () => {
       setConnections(prev => prev.filter(c => c.id !== connId));
     });
   };
 
-  // Modal confirm
   const handleModalConfirm = () => {
     if (!modalText.trim()) {
-      // If editing and text emptied, delete
       if (editingConnection) {
         setConnections(prev => prev.filter(c => c.id !== editingConnection.id));
       }
-      // If new and empty, discard
       setModalOpen(false);
       return;
     }
@@ -142,21 +131,17 @@ export default function Logica() {
   };
 
   const handleModalCancel = () => {
-    // Cancel new = discard, cancel edit = revert
     setModalOpen(false);
   };
 
-  // Save all
   const handleSave = async () => {
     setSaving(true);
     try {
-      // Delete all existing connections for this conversation's areas
       const areaIds = areas.map(a => a.id);
       if (areaIds.length > 0) {
         await supabase.from("logical_connections").delete().in("area_id", areaIds);
       }
 
-      // Insert all current connections
       if (connections.length > 0) {
         const toInsert = connections.map(c => ({
           area_id: c.area_id,
@@ -184,25 +169,24 @@ export default function Logica() {
   };
 
   if (loading) {
-    return <div className="container py-8 text-muted-foreground">Caricamento...</div>;
+    return <div className="container py-8 text-muted-foreground px-4">Caricamento...</div>;
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)]">
-      {/* Top bar */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card shrink-0">
-        <Button variant="outline" onClick={handleBack} className="gap-2" size="sm">
+    <div className="flex flex-col h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)]">
+      <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 border-b border-border bg-card shrink-0">
+        <Button variant="outline" onClick={handleBack} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
           <ArrowLeft className="h-4 w-4" />
-          Indietro
+          <span className="hidden sm:inline">Indietro</span>
         </Button>
-        <h1 className="font-display text-xl font-bold">Logica</h1>
-        <Button onClick={handleSave} disabled={saving} className="gap-2" size="sm">
+        <h1 className="font-display text-base sm:text-xl font-bold truncate mx-2">Logica</h1>
+        <Button onClick={handleSave} disabled={saving} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
           <Check className="h-4 w-4" />
-          {saving ? "Salvataggio..." : "Conferma e registra conversazione"}
+          <span className="hidden sm:inline">{saving ? "Salvataggio..." : "Conferma e registra"}</span>
+          <span className="sm:hidden">{saving ? "..." : "Salva"}</span>
         </Button>
       </div>
 
-      {/* Canvas */}
       <div className="flex-1 overflow-hidden">
         <LogicCanvas
           areas={areas}
@@ -213,7 +197,6 @@ export default function Logica() {
         />
       </div>
 
-      {/* Logic text modal */}
       <LogicTextModal
         open={modalOpen}
         text={modalText}

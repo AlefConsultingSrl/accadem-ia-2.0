@@ -13,7 +13,6 @@ export default function Auth() {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  // Form fields
   const [username, setUsername] = useState("");
   const [nome, setNome] = useState("");
   const [cognome, setCognome] = useState("");
@@ -51,7 +50,6 @@ export default function Auth() {
       return;
     }
 
-    // Check if username already exists
     const { data: existingUser } = await supabase
       .from("users")
       .select("id")
@@ -76,7 +74,6 @@ export default function Auth() {
       return;
     }
 
-    // Create profile in users table
     const { error: profileError } = await supabase.from("users").insert({
       id: authData.user.id,
       username,
@@ -99,7 +96,7 @@ export default function Auth() {
     <div className="min-h-screen flex items-center justify-center bg-secondary px-4">
       <Card className="w-full max-w-md bg-card border-border animate-fade-in">
         <CardHeader className="text-center space-y-2">
-          <h1 className="font-display text-3xl font-bold text-primary">Accadem-IA</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary">Accadem-IA</h1>
           <p className="text-sm text-muted-foreground italic font-display">
             Radici nella tradizione, visione nel futuro
           </p>
@@ -123,34 +120,35 @@ export default function Auth() {
                 required
                 placeholder="Il tuo username"
                 autoComplete="username"
+                className="min-h-[44px]"
               />
             </div>
 
             {!isLogin && (
-              <>
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="nome">Nome</Label>
-                    <Input
-                      id="nome"
-                      value={nome}
-                      onChange={(e) => setNome(e.target.value)}
-                      required
-                      placeholder="Nome"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="cognome">Cognome</Label>
-                    <Input
-                      id="cognome"
-                      value={cognome}
-                      onChange={(e) => setCognome(e.target.value)}
-                      required
-                      placeholder="Cognome"
-                    />
-                  </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-2">
+                  <Label htmlFor="nome">Nome</Label>
+                  <Input
+                    id="nome"
+                    value={nome}
+                    onChange={(e) => setNome(e.target.value)}
+                    required
+                    placeholder="Nome"
+                    className="min-h-[44px]"
+                  />
                 </div>
-              </>
+                <div className="space-y-2">
+                  <Label htmlFor="cognome">Cognome</Label>
+                  <Input
+                    id="cognome"
+                    value={cognome}
+                    onChange={(e) => setCognome(e.target.value)}
+                    required
+                    placeholder="Cognome"
+                    className="min-h-[44px]"
+                  />
+                </div>
+              </div>
             )}
 
             <div className="space-y-2">
@@ -163,6 +161,7 @@ export default function Auth() {
                 required
                 placeholder={isLogin ? "La tua password" : "Minimo 12 caratteri"}
                 autoComplete={isLogin ? "current-password" : "new-password"}
+                className="min-h-[44px]"
               />
             </div>
 
@@ -177,11 +176,12 @@ export default function Auth() {
                   required
                   placeholder="Ripeti la password"
                   autoComplete="new-password"
+                  className="min-h-[44px]"
                 />
               </div>
             )}
 
-            <Button type="submit" className="w-full" disabled={loading}>
+            <Button type="submit" className="w-full min-h-[44px]" disabled={loading}>
               {loading ? "Caricamento..." : isLogin ? "Accedi" : "Registrati"}
             </Button>
           </form>
@@ -190,7 +190,7 @@ export default function Auth() {
             <button
               type="button"
               onClick={() => setIsLogin(!isLogin)}
-              className="text-sm text-primary hover:underline"
+              className="text-sm text-primary hover:underline py-2"
             >
               {isLogin ? "Non hai un account? Registrati" : "Hai già un account? Accedi"}
             </button>

@@ -144,17 +144,18 @@ export default function ModificaLogica() {
     }
   };
 
-  if (loading) return <div className="container py-8 text-muted-foreground">Caricamento...</div>;
+  if (loading) return <div className="container py-8 text-muted-foreground px-4">Caricamento...</div>;
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)]">
-      <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card shrink-0">
-        <Button variant="outline" onClick={() => showConfirm("Tornare indietro? I collegamenti non salvati andranno persi.", () => navigate(`/modifica-conversazione/${conversationId}`))} className="gap-2" size="sm">
-          <ArrowLeft className="h-4 w-4" /> Indietro
+    <div className="flex flex-col h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)]">
+      <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 border-b border-border bg-card shrink-0">
+        <Button variant="outline" onClick={() => showConfirm("Tornare indietro? I collegamenti non salvati andranno persi.", () => navigate(`/modifica-conversazione/${conversationId}`))} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
+          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Indietro</span>
         </Button>
-        <h1 className="font-display text-xl font-bold">Modifica logica</h1>
-        <Button onClick={handleSave} disabled={saving} className="gap-2" size="sm">
-          <Check className="h-4 w-4" /> {saving ? "Salvataggio..." : "Conferma e registra"}
+        <h1 className="font-display text-base sm:text-xl font-bold truncate mx-2">Modifica logica</h1>
+        <Button onClick={handleSave} disabled={saving} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
+          <Check className="h-4 w-4" /> <span className="hidden sm:inline">{saving ? "Salvataggio..." : "Conferma e registra"}</span>
+          <span className="sm:hidden">{saving ? "..." : "Salva"}</span>
         </Button>
       </div>
 

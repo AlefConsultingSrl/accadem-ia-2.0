@@ -47,7 +47,6 @@ export default function ModificaConversazione() {
     setConfirmOpen(true);
   };
 
-  // Load existing data
   useEffect(() => {
     if (!conversationId) return;
     (async () => {
@@ -98,7 +97,6 @@ export default function ModificaConversazione() {
     })();
   }, [conversationId]);
 
-  // Area/Question operations (same as NuovaConversazione)
   const updateAreaText = (idx: number, text: string) =>
     setAreas(prev => prev.map((a, i) => i === idx ? { ...a, contenuto_testo: text } : a));
 
@@ -151,7 +149,6 @@ export default function ModificaConversazione() {
     setSaving(true);
 
     try {
-      // Check unique name if changed
       if (nome.trim() !== originalNome) {
         const { data: existing } = await supabase
           .from("conversations")
@@ -166,13 +163,9 @@ export default function ModificaConversazione() {
         }
       }
 
-      // Update conversation name
       await supabase.from("conversations").update({ nome: nome.trim() }).eq("id", conversationId);
-
-      // Delete all existing areas (CASCADE will remove questions and logical_connections)
       await supabase.from("areas").delete().eq("conversation_id", conversationId);
 
-      // Re-insert all areas and questions
       for (let i = 0; i < areas.length; i++) {
         const { data: areaData, error: areaError } = await supabase
           .from("areas")
@@ -209,16 +202,16 @@ export default function ModificaConversazione() {
   };
 
   if (loading) {
-    return <div className="container py-8 text-muted-foreground">Caricamento...</div>;
+    return <div className="container py-8 text-muted-foreground px-4">Caricamento...</div>;
   }
 
   return (
-    <div className="container py-8 max-w-3xl animate-fade-in">
-      <h1 className="font-display text-3xl font-bold mb-6">Modifica temi</h1>
+    <div className="container py-6 sm:py-8 max-w-3xl animate-fade-in px-4 sm:px-6">
+      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">Modifica temi</h1>
 
       <div className="mb-6 space-y-2">
         <Label htmlFor="conv-nome" className="text-base font-semibold">Nome conversazione</Label>
-        <Input id="conv-nome" value={nome} onChange={(e) => setNome(e.target.value)} className="text-base" />
+        <Input id="conv-nome" value={nome} onChange={(e) => setNome(e.target.value)} className="text-base min-h-[44px]" />
       </div>
 
       <div className="space-y-6">
@@ -226,8 +219,8 @@ export default function ModificaConversazione() {
           const areaNum = areaIdx + 1;
           const areaEmpty = area.contenuto_testo.length > 0 && area.contenuto_testo.trim() === "";
           return (
-            <div key={area.localId} className="border border-border rounded-lg p-4 space-y-4 bg-card">
-              <div className="flex items-start gap-3">
+            <div key={area.localId} className="border border-border rounded-lg p-3 sm:p-4 space-y-4 bg-card">
+              <div className="flex items-start gap-2 sm:gap-3">
                 <span className="text-sm font-mono font-semibold text-primary mt-2 shrink-0">[{areaNum}.0]</span>
                 <div className="flex-1 space-y-1">
                   <Label className="text-sm font-semibold">Area</Label>
@@ -239,10 +232,10 @@ export default function ModificaConversazione() {
                   />
                 </div>
                 <div className="flex flex-col gap-1 mt-6">
-                  <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => addQuestion(areaIdx)} title="Aggiungi domanda">
+                  <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8" onClick={() => addQuestion(areaIdx)} title="Aggiungi domanda">
                     <Plus className="h-3 w-3" />
                   </Button>
-                  <Button variant="outline" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteArea(areaIdx)} title="Elimina area" disabled={areas.length <= 1}>
+                  <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive" onClick={() => deleteArea(areaIdx)} title="Elimina area" disabled={areas.length <= 1}>
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
@@ -251,7 +244,7 @@ export default function ModificaConversazione() {
               {area.questions.map((q, qIdx) => {
                 const qEmpty = q.contenuto_testo.length > 0 && q.contenuto_testo.trim() === "";
                 return (
-                  <div key={q.localId} className="flex items-start gap-3 ml-8">
+                  <div key={q.localId} className="flex items-start gap-2 sm:gap-3 ml-2 sm:ml-8">
                     <span className="text-sm font-mono font-semibold text-muted-foreground mt-2 shrink-0">[{areaNum}.{qIdx + 1}]</span>
                     <div className="flex-1 space-y-1">
                       <Label className="text-xs text-muted-foreground">Domanda</Label>
@@ -263,10 +256,10 @@ export default function ModificaConversazione() {
                       />
                     </div>
                     <div className="flex flex-col gap-1 mt-6">
-                      <Button variant="outline" size="icon" className={`h-8 w-8 ${q.is_freezed ? "bg-accent text-accent-foreground" : ""}`} onClick={() => toggleFreeze(areaIdx, qIdx)} title={q.is_freezed ? "Sblocca" : "Congela"}>
+                      <Button variant="outline" size="icon" className={`h-10 w-10 sm:h-8 sm:w-8 ${q.is_freezed ? "bg-accent text-accent-foreground" : ""}`} onClick={() => toggleFreeze(areaIdx, qIdx)} title={q.is_freezed ? "Sblocca" : "Congela"}>
                         <Snowflake className="h-3 w-3" />
                       </Button>
-                      <Button variant="outline" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" onClick={() => deleteQuestion(areaIdx, qIdx)} title="Elimina domanda">
+                      <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive" onClick={() => deleteQuestion(areaIdx, qIdx)} title="Elimina domanda">
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
@@ -275,8 +268,8 @@ export default function ModificaConversazione() {
               })}
 
               {area.contenuto_testo.trim().length > 0 && (
-                <div className="ml-8">
-                  <Button variant="ghost" size="sm" className="text-xs text-muted-foreground gap-1" onClick={() => addQuestion(areaIdx)}>
+                <div className="ml-2 sm:ml-8">
+                  <Button variant="ghost" size="sm" className="text-xs text-muted-foreground gap-1 min-h-[44px] sm:min-h-0" onClick={() => addQuestion(areaIdx)}>
                     <Plus className="h-3 w-3" /> Aggiungi domanda
                   </Button>
                 </div>
@@ -286,18 +279,18 @@ export default function ModificaConversazione() {
         })}
 
         {areas.length > 0 && areas[areas.length - 1].contenuto_testo.trim().length > 0 && (
-          <Button variant="outline" className="w-full gap-2" onClick={addArea}>
+          <Button variant="outline" className="w-full gap-2 min-h-[44px]" onClick={addArea}>
             <Plus className="h-4 w-4" /> Aggiungi area
           </Button>
         )}
       </div>
 
       <div className="flex justify-between mt-8 pt-6 border-t border-border">
-        <Button variant="outline" onClick={() => showConfirm("Sei sicuro di voler tornare indietro? Le modifiche non salvate andranno perse.", () => navigate("/gestione"))} className="gap-2">
-          <ArrowLeft className="h-4 w-4" /> Indietro
+        <Button variant="outline" onClick={() => showConfirm("Sei sicuro di voler tornare indietro? Le modifiche non salvate andranno perse.", () => navigate("/gestione"))} className="gap-2 min-h-[44px]">
+          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Indietro</span>
         </Button>
-        <Button onClick={handleSave} disabled={saving} className="gap-2">
-          {saving ? "Salvataggio..." : "Conferma e procedi"}
+        <Button onClick={handleSave} disabled={saving} className="gap-2 min-h-[44px]">
+          {saving ? "Salvataggio..." : <><span className="hidden sm:inline">Conferma e procedi</span><span className="sm:hidden">Procedi</span></>}
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>

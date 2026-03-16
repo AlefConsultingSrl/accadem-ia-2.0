@@ -36,7 +36,6 @@ export default function Conversazione() {
   const [convName, setConvName] = useState("");
   const [dataLoaded, setDataLoaded] = useState(false);
 
-  // Modal states
   const [showEndModal, setShowEndModal] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   const [showAbandonModal, setShowAbandonModal] = useState(false);
@@ -45,7 +44,6 @@ export default function Conversazione() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  // Scroll to bottom
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -55,7 +53,6 @@ export default function Conversazione() {
   useEffect(() => {
     if (!conversationId) return;
     (async () => {
-      // Get conversation name
       const { data: conv } = await supabase
         .from("conversations")
         .select("nome")
@@ -69,7 +66,6 @@ export default function Conversazione() {
       }
       setConvName(conv.nome);
 
-      // Compile system prompt dynamically
       try {
         const prompt = await compileSystemPrompt(conversationId);
         setSystemPrompt(prompt);
@@ -83,7 +79,7 @@ export default function Conversazione() {
     })();
   }, [conversationId]);
 
-  // Auto-start: AI speaks first when data is loaded
+  // Auto-start
   const hasAutoStarted = useRef(false);
   useEffect(() => {
     if (!dataLoaded || !systemPrompt || hasAutoStarted.current) return;
@@ -95,7 +91,6 @@ export default function Conversazione() {
       const controller = new AbortController();
       abortRef.current = controller;
 
-      // Hidden trigger message — NOT shown in UI
       const triggerMessages: ChatMessage[] = [
         { role: "user", content: "Inizia la conversazione" }
       ];
@@ -157,7 +152,6 @@ export default function Conversazione() {
     setInput("");
     setIsLoading(true);
 
-    // Build API messages: prepend hidden trigger so API sees full context
     const apiMessages: ChatMessage[] = [
       { role: "user", content: "Inizia la conversazione" },
       ...newMessages,
@@ -187,7 +181,6 @@ export default function Conversazione() {
         onDelta: upsertAssistant,
         onDone: () => {
           setIsLoading(false);
-          // Check for end marker
           if (assistantSoFar.includes(END_MARKER)) {
             setConversationEnded(true);
             setShowEndModal(true);
@@ -212,7 +205,6 @@ export default function Conversazione() {
     const dateStr = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
     const baseFilename = `${convName}${profile.cognome}${profile.nome}${dateStr}`;
 
-    // Check existing filenames for sequential numbering
     const { data: existing } = await supabase
       .from("completed_conversations")
       .select("filename")
@@ -246,7 +238,6 @@ export default function Conversazione() {
     }
   };
 
-  // Restart
   const handleRestart = () => {
     setShowEndModal(false);
     setShowRestartConfirm(true);
@@ -257,10 +248,9 @@ export default function Conversazione() {
     setMessages([]);
     setConversationEnded(false);
     setInput("");
-    hasAutoStarted.current = false; // Allow auto-start again
+    hasAutoStarted.current = false;
   };
 
-  // Abandon
   const handleAbandonConfirm = () => {
     setShowAbandonModal(false);
     if (pendingNavigation) pendingNavigation();
@@ -271,7 +261,6 @@ export default function Conversazione() {
     if (blocker.state === "blocked") blocker.reset();
   };
 
-  // Handle key press
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -280,14 +269,14 @@ export default function Conversazione() {
   };
 
   if (!dataLoaded) {
-    return <div className="container py-8 text-muted-foreground">Caricamento conversazione...</div>;
+    return <div className="container py-8 text-muted-foreground px-4">Caricamento conversazione...</div>;
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4rem)]">
+    <div className="flex flex-col h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)]">
       {/* Header */}
-      <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card shrink-0">
-        <Button variant="outline" size="sm" onClick={() => {
+      <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 border-b border-border bg-card shrink-0">
+        <Button variant="outline" size="sm" className="min-h-[44px] sm:min-h-0 text-xs sm:text-sm" onClick={() => {
           if (messages.length > 0 && !conversationEnded) {
             setShowAbandonModal(true);
             setPendingNavigation(() => () => navigate("/"));
@@ -295,14 +284,14 @@ export default function Conversazione() {
             navigate("/");
           }
         }}>
-          ← Dashboard
+          ← <span className="hidden sm:inline ml-1">Dashboard</span>
         </Button>
-        <h1 className="font-display text-lg font-bold truncate mx-4">{convName}</h1>
-        <div className="w-20" />
+        <h1 className="font-display text-sm sm:text-lg font-bold truncate mx-2 sm:mx-4 flex-1 text-center">{convName}</h1>
+        <div className="w-10 sm:w-20" />
       </div>
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+      <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 space-y-3">
         {messages.length === 0 && !isLoading && (
           <div className="text-center text-muted-foreground py-12">
             <p className="font-display text-lg">Avvio conversazione...</p>
@@ -314,7 +303,7 @@ export default function Conversazione() {
             className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[75%] rounded-lg px-4 py-2 text-sm whitespace-pre-wrap ${
+              className={`max-w-[90%] sm:max-w-[75%] rounded-lg px-3 sm:px-4 py-2 text-sm whitespace-pre-wrap ${
                 msg.role === "user"
                   ? "bg-primary text-primary-foreground rounded-br-sm"
                   : "bg-muted text-foreground rounded-bl-sm"
@@ -335,7 +324,7 @@ export default function Conversazione() {
       </div>
 
       {/* Input */}
-      <div className="border-t border-border bg-card px-4 py-3 shrink-0">
+      <div className="border-t border-border bg-card px-3 sm:px-4 py-2 sm:py-3 shrink-0">
         <div className="flex gap-2 items-end max-w-3xl mx-auto">
           <textarea
             className="scala-textarea flex-1"
@@ -349,7 +338,7 @@ export default function Conversazione() {
             onClick={handleSend}
             disabled={!input.trim() || isLoading || conversationEnded}
             size="icon"
-            className="shrink-0 h-10 w-10"
+            className="shrink-0 h-11 w-11 sm:h-10 sm:w-10"
           >
             <Send className="h-4 w-4" />
           </Button>
@@ -366,17 +355,16 @@ export default function Conversazione() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
-            <Button variant="outline" onClick={handleRestart}>
+            <Button variant="outline" onClick={handleRestart} className="min-h-[44px] sm:min-h-0">
               Ricomincio
             </Button>
-            <AlertDialogAction onClick={handleConfirmEnd}>
+            <AlertDialogAction onClick={handleConfirmEnd} className="min-h-[44px] sm:min-h-0">
               Confermo
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Restart confirm */}
       <ConfirmDialog
         open={showRestartConfirm}
         onOpenChange={setShowRestartConfirm}
@@ -385,7 +373,6 @@ export default function Conversazione() {
         onConfirm={handleConfirmRestart}
       />
 
-      {/* Abandon modal */}
       <ConfirmDialog
         open={showAbandonModal}
         onOpenChange={(open) => {
