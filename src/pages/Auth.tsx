@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import altaLogoWhite from "@/assets/alta-logo-white.png";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -197,6 +198,13 @@ export default function Auth() {
           </div>
         </CardContent>
       </Card>
+
+      <div className="mt-6 flex items-center justify-center gap-1.5 opacity-60">
+        <span className="text-xs text-secondary-foreground">Powered by</span>
+        <a href="https://altasystem.it/" target="_blank" rel="noopener noreferrer">
+          <img src={altaLogoWhite} alt="Alta System" className="h-4" />
+        </a>
+      </div>
     </div>
   );
 }
