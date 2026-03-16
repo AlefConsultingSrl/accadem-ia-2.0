@@ -198,6 +198,13 @@ export default function Auth() {
           </div>
         </CardContent>
       </Card>
+
+      <div className="mt-6 flex items-center justify-center gap-1.5 opacity-60">
+        <span className="text-xs text-secondary-foreground">Powered by</span>
+        <a href="https://altasystem.it/" target="_blank" rel="noopener noreferrer">
+          <img src={altaLogoWhite} alt="Alta System" className="h-4" />
+        </a>
+      </div>
     </div>
   );
 }
