@@ -105,7 +105,7 @@ export default function TranscriptModal({ open, onOpenChange, transcript, filena
           </DropdownMenu>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 pr-4">
+        <ScrollArea className="flex-1 min-h-0 pr-4">
           <div className="space-y-3 py-2">
             {entries.length === 0 ? (
               <p className="text-muted-foreground text-center py-8">Transcript vuoto.</p>
