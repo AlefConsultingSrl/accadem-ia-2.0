@@ -15,6 +15,7 @@ const QUESTION_RADIUS = 28;
 const AREA_GAP = 60;
 const QUESTION_GAP = 20;
 const TOOLTIP_MAX_H = 400;
+const LONG_PRESS_MS = 600;
 
 function computeLayout(areas: AreaWithQuestions[]): {
   nodes: NodePosition[];
@@ -25,7 +26,7 @@ function computeLayout(areas: AreaWithQuestions[]): {
 
   let offsetX = AREA_GAP;
 
-  areas.forEach((area, aIdx) => {
+  areas.forEach((area) => {
     const visibleQuestions = area.questions;
     const cols = Math.max(2, Math.ceil(Math.sqrt(visibleQuestions.length)));
     const rows = Math.ceil(visibleQuestions.length / cols);
@@ -96,6 +97,11 @@ export default function LogicCanvas({
   // Selected connection (for delete)
   const [selectedConn, setSelectedConn] = useState<string | null>(null);
 
+  // Long-press state for touch connection creation
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggered = useRef(false);
+  const [connectingTouch, setConnectingTouch] = useState(false);
+
   // Compute base layout
   const { nodes: baseNodes, areaRects: baseAreaRects } = useMemo(() => computeLayout(areas), [areas]);
 
@@ -130,41 +136,56 @@ export default function LogicCanvas({
   }, [baseAreaRects, areaOffsets]);
 
   // SVG coordinate helpers
-  const getSvgPoint = useCallback((e: React.MouseEvent) => {
+  const getSvgPoint = useCallback((clientX: number, clientY: number) => {
     const svg = svgRef.current;
     if (!svg) return { x: 0, y: 0 };
     const rect = svg.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    return { x: clientX - rect.left, y: clientY - rect.top };
   }, []);
 
-  // Handle mouse events for dragging
+  const getSvgPointFromMouse = useCallback((e: React.MouseEvent) => {
+    return getSvgPoint(e.clientX, e.clientY);
+  }, [getSvgPoint]);
+
+  // Find node at position
+  const findNodeAt = useCallback((pt: { x: number; y: number }, excludeId?: string) => {
+    for (const node of baseNodes) {
+      if (excludeId && node.id === excludeId) continue;
+      const pos = getNodePos(node);
+      const dist = Math.sqrt((pt.x - pos.x) ** 2 + (pt.y - pos.y) ** 2);
+      if (dist <= QUESTION_RADIUS) return node;
+    }
+    return null;
+  }, [baseNodes, getNodePos]);
+
+  // ===== MOUSE HANDLERS (desktop — unchanged) =====
+
   const handleMouseDown = useCallback((e: React.MouseEvent, nodeId: string) => {
     e.stopPropagation();
-    const pt = getSvgPoint(e);
+    const pt = getSvgPointFromMouse(e);
     const node = baseNodes.find(n => n.id === nodeId);
     if (!node) return;
     const pos = getNodePos(node);
     dragStart.current = { x: pt.x, y: pt.y, origX: pos.x, origY: pos.y };
     setDragging(nodeId);
-  }, [baseNodes, getNodePos, getSvgPoint]);
+  }, [baseNodes, getNodePos, getSvgPointFromMouse]);
 
   const handleAreaMouseDown = useCallback((e: React.MouseEvent, areaId: string) => {
     e.stopPropagation();
-    const pt = getSvgPoint(e);
+    const pt = getSvgPointFromMouse(e);
     const offset = areaOffsets.get(areaId) || { dx: 0, dy: 0 };
     dragStart.current = { x: pt.x, y: pt.y, origX: offset.dx, origY: offset.dy };
     setDraggingArea(areaId);
-  }, [areaOffsets, getSvgPoint]);
+  }, [areaOffsets, getSvgPointFromMouse]);
 
   const handleMouseMove = useCallback((e: React.MouseEvent) => {
-    const pt = getSvgPoint(e);
+    const pt = getSvgPointFromMouse(e);
 
     if (dragging) {
       const dx = pt.x - dragStart.current.x;
       const dy = pt.y - dragStart.current.y;
       setNodePositions(prev => {
         const next = new Map(prev);
-        // Store position relative to area (subtract area offset)
         const node = baseNodes.find(n => n.id === dragging);
         if (node) {
           const areaOffset = areaOffsets.get(node.areaId) || { dx: 0, dy: 0 };
@@ -189,34 +210,139 @@ export default function LogicCanvas({
     } else if (connecting) {
       setMousePos(pt);
     }
-  }, [dragging, draggingArea, connecting, baseNodes, areaOffsets, getSvgPoint]);
+  }, [dragging, draggingArea, connecting, baseNodes, areaOffsets, getSvgPointFromMouse]);
 
   const handleMouseUp = useCallback((e: React.MouseEvent) => {
     if (connecting) {
-      // Check if we're over a question node
-      const pt = getSvgPoint(e);
-      for (const node of baseNodes) {
-        const pos = getNodePos(node);
-        const dist = Math.sqrt((pt.x - pos.x) ** 2 + (pt.y - pos.y) ** 2);
-        if (dist <= QUESTION_RADIUS && node.id !== connecting.fromId && node.areaId === connecting.areaId) {
-          onCreateConnection(connecting.fromId, node.id, connecting.areaId);
-          break;
-        }
+      const pt = getSvgPointFromMouse(e);
+      const targetNode = findNodeAt(pt, connecting.fromId);
+      if (targetNode && targetNode.areaId === connecting.areaId) {
+        onCreateConnection(connecting.fromId, targetNode.id, connecting.areaId);
       }
       setConnecting(null);
       setMousePos(null);
     }
     setDragging(null);
     setDraggingArea(null);
-  }, [connecting, baseNodes, getNodePos, onCreateConnection, getSvgPoint]);
+  }, [connecting, findNodeAt, onCreateConnection, getSvgPointFromMouse]);
 
-  // Right-click to start connection
+  // Right-click to start connection (desktop)
   const handleNodeRightClick = useCallback((e: React.MouseEvent, nodeId: string, areaId: string) => {
     e.preventDefault();
     e.stopPropagation();
     setConnecting({ fromId: nodeId, areaId });
-    setMousePos(getSvgPoint(e));
-  }, [getSvgPoint]);
+    setMousePos(getSvgPointFromMouse(e));
+  }, [getSvgPointFromMouse]);
+
+  // ===== TOUCH HANDLERS =====
+
+  const handleTouchStart = useCallback((e: React.TouchEvent, nodeId: string) => {
+    e.stopPropagation();
+    const touch = e.touches[0];
+    const pt = getSvgPoint(touch.clientX, touch.clientY);
+    const node = baseNodes.find(n => n.id === nodeId);
+    if (!node) return;
+    const pos = getNodePos(node);
+    dragStart.current = { x: pt.x, y: pt.y, origX: pos.x, origY: pos.y };
+
+    longPressTriggered.current = false;
+
+    // Start long-press timer for connection mode
+    longPressTimer.current = setTimeout(() => {
+      longPressTriggered.current = true;
+      setConnecting({ fromId: nodeId, areaId: node.areaId });
+      setConnectingTouch(true);
+      setMousePos(pt);
+      // Vibrate for haptic feedback if available
+      if (navigator.vibrate) navigator.vibrate(50);
+    }, LONG_PRESS_MS);
+
+    setDragging(nodeId);
+  }, [baseNodes, getNodePos, getSvgPoint]);
+
+  const handleAreaTouchStart = useCallback((e: React.TouchEvent, areaId: string) => {
+    e.stopPropagation();
+    const touch = e.touches[0];
+    const pt = getSvgPoint(touch.clientX, touch.clientY);
+    const offset = areaOffsets.get(areaId) || { dx: 0, dy: 0 };
+    dragStart.current = { x: pt.x, y: pt.y, origX: offset.dx, origY: offset.dy };
+    longPressTriggered.current = false;
+    setDraggingArea(areaId);
+  }, [areaOffsets, getSvgPoint]);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    const pt = getSvgPoint(touch.clientX, touch.clientY);
+
+    // Cancel long press if finger moved too far
+    if (longPressTimer.current) {
+      const dx = Math.abs(pt.x - dragStart.current.x);
+      const dy = Math.abs(pt.y - dragStart.current.y);
+      if (dx > 10 || dy > 10) {
+        clearTimeout(longPressTimer.current);
+        longPressTimer.current = null;
+      }
+    }
+
+    if (connecting && connectingTouch) {
+      // In touch connection mode — show line to finger
+      e.preventDefault();
+      setMousePos(pt);
+    } else if (dragging && !longPressTriggered.current) {
+      e.preventDefault();
+      const dx = pt.x - dragStart.current.x;
+      const dy = pt.y - dragStart.current.y;
+      setNodePositions(prev => {
+        const next = new Map(prev);
+        const node = baseNodes.find(n => n.id === dragging);
+        if (node) {
+          const areaOffset = areaOffsets.get(node.areaId) || { dx: 0, dy: 0 };
+          next.set(dragging, {
+            x: dragStart.current.origX + dx - areaOffset.dx,
+            y: dragStart.current.origY + dy - areaOffset.dy,
+          });
+        }
+        return next;
+      });
+    } else if (draggingArea) {
+      e.preventDefault();
+      const dx = pt.x - dragStart.current.x;
+      const dy = pt.y - dragStart.current.y;
+      setAreaOffsets(prev => {
+        const next = new Map(prev);
+        next.set(draggingArea, {
+          dx: dragStart.current.origX + dx,
+          dy: dragStart.current.origY + dy,
+        });
+        return next;
+      });
+    }
+  }, [connecting, connectingTouch, dragging, draggingArea, baseNodes, areaOffsets, getSvgPoint]);
+
+  const handleTouchEnd = useCallback((e: React.TouchEvent) => {
+    // Clear long-press timer
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+
+    if (connecting && connectingTouch) {
+      // Find target node under last touch position
+      const touch = e.changedTouches[0];
+      const pt = getSvgPoint(touch.clientX, touch.clientY);
+      const targetNode = findNodeAt(pt, connecting.fromId);
+      if (targetNode && targetNode.areaId === connecting.areaId) {
+        onCreateConnection(connecting.fromId, targetNode.id, connecting.areaId);
+      }
+      setConnecting(null);
+      setConnectingTouch(false);
+      setMousePos(null);
+    }
+
+    setDragging(null);
+    setDraggingArea(null);
+    longPressTriggered.current = false;
+  }, [connecting, connectingTouch, findNodeAt, onCreateConnection, getSvgPoint]);
 
   // Tooltip handlers
   const handleNodeHover = useCallback((text: string, x: number, y: number) => {
@@ -242,6 +368,11 @@ export default function LogicCanvas({
     return () => window.removeEventListener("keydown", handler);
   }, [selectedConn, onDeleteConnection]);
 
+  // Detect touch device
+  const isTouchDevice = useMemo(() => {
+    return typeof window !== "undefined" && ("ontouchstart" in window || navigator.maxTouchPoints > 0);
+  }, []);
+
   // Draw arrow between two points
   const drawArrow = (x1: number, y1: number, x2: number, y2: number, key: string, isSelected: boolean, onClick: () => void) => {
     const angle = Math.atan2(y2 - y1, x2 - x1);
@@ -265,11 +396,11 @@ export default function LogicCanvas({
           strokeWidth={isSelected ? 3 : 2}
           opacity={0.7}
         />
-        {/* Hit area */}
+        {/* Hit area — larger on touch */}
         <line
           x1={startX} y1={startY} x2={endX} y2={endY}
           stroke="transparent"
-          strokeWidth={12}
+          strokeWidth={isTouchDevice ? 24 : 12}
         />
         <polygon
           points={`${endX},${endY} ${ax1},${ay1} ${ax2},${ay2}`}
@@ -280,18 +411,24 @@ export default function LogicCanvas({
     );
   };
 
+  const instructionText = isTouchDevice
+    ? "💡 Trascina cerchi/aree per riposizionare. Tieni premuto un cerchio per creare un collegamento. Tap su una freccia per modificare."
+    : "💡 Trascina cerchi/aree per riposizionare. Click destro su un cerchio e trascina verso un altro (stessa area) per creare un collegamento. Click su una freccia per modificare. Canc per eliminare.";
+
   return (
     <div className="w-full h-full overflow-auto bg-muted/30">
       <div className="p-2 text-xs text-muted-foreground bg-card border-b border-border">
-        💡 Trascina cerchi/aree per riposizionare. Click destro su un cerchio e trascina verso un altro (stessa area) per creare un collegamento. Click su una freccia per modificare. Canc per eliminare.
+        {instructionText}
       </div>
       <svg
         ref={svgRef}
         width={canvasW}
         height={canvasH}
-        className="select-none"
+        className="select-none touch-none"
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
         onClick={() => setSelectedConn(null)}
       >
         {/* Area rectangles */}
@@ -310,6 +447,7 @@ export default function LogicCanvas({
                 strokeWidth={2}
                 className="cursor-grab"
                 onMouseDown={(e) => handleAreaMouseDown(e, r.id)}
+                onTouchStart={(e) => handleAreaTouchStart(e, r.id)}
                 onMouseEnter={() => handleNodeHover(r.fullText, r.x + r.w / 2, r.y - 10)}
                 onMouseLeave={handleNodeLeave}
               />
@@ -405,6 +543,7 @@ export default function LogicCanvas({
                 onMouseDown={(e) => {
                   if (e.button === 0 && !connecting) handleMouseDown(e, node.id);
                 }}
+                onTouchStart={(e) => handleTouchStart(e, node.id)}
                 onContextMenu={(e) => handleNodeRightClick(e, node.id, node.areaId)}
                 onMouseEnter={() => handleNodeHover(node.fullText, pos.x, pos.y - QUESTION_RADIUS - 10)}
                 onMouseLeave={handleNodeLeave}
