@@ -43,13 +43,11 @@ export default function Archivio() {
   const [loading, setLoading] = useState(true);
   const [conversations, setConversations] = useState<{ id: string; nome: string }[]>([]);
 
-  // Filters
   const [filterConv, setFilterConv] = useState<string>("__all__");
   const [filterNome, setFilterNome] = useState("");
   const [filterCognome, setFilterCognome] = useState("");
   const [filterDate, setFilterDate] = useState<Date | undefined>(undefined);
 
-  // Modals
   const [viewRow, setViewRow] = useState<CompletedRow | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -57,7 +55,6 @@ export default function Archivio() {
   const loadData = async () => {
     setLoading(true);
 
-    // Fetch completed conversations
     const { data: completed, error } = await supabase
       .from("completed_conversations")
       .select("*")
@@ -69,7 +66,6 @@ export default function Archivio() {
       return;
     }
 
-    // Fetch users and conversations for joining
     const userIds = [...new Set((completed || []).map(c => c.user_id))];
     const convIds = [...new Set((completed || []).filter(c => c.conversation_id).map(c => c.conversation_id!))];
 
@@ -98,7 +94,6 @@ export default function Archivio() {
 
     setRows(enriched);
 
-    // Also load all conversations for the filter dropdown
     const { data: allConvs } = await supabase.from("conversations").select("id, nome").order("nome");
     setConversations(allConvs || []);
 
@@ -107,7 +102,6 @@ export default function Archivio() {
 
   useEffect(() => { loadData(); }, []);
 
-  // Filtered rows
   const filtered = useMemo(() => {
     return rows.filter(r => {
       if (filterConv !== "__all__" && r.conversation_id !== filterConv) return false;
@@ -141,15 +135,15 @@ export default function Archivio() {
   };
 
   return (
-    <div className="container py-8 space-y-6 animate-fade-in">
-      <h1 className="font-display text-3xl font-bold">Archivio</h1>
+    <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
+      <h1 className="font-display text-2xl sm:text-3xl font-bold">Archivio</h1>
 
       {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="space-y-1">
           <Label className="text-xs">Conversazione</Label>
           <Select value={filterConv} onValueChange={setFilterConv}>
-            <SelectTrigger><SelectValue placeholder="Tutte" /></SelectTrigger>
+            <SelectTrigger className="min-h-[44px]"><SelectValue placeholder="Tutte" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="__all__">Tutte</SelectItem>
               {conversations.map(c => (
@@ -160,18 +154,18 @@ export default function Archivio() {
         </div>
         <div className="space-y-1">
           <Label className="text-xs">Nome utente</Label>
-          <Input value={filterNome} onChange={e => setFilterNome(e.target.value)} placeholder="Filtra per nome" />
+          <Input value={filterNome} onChange={e => setFilterNome(e.target.value)} placeholder="Filtra per nome" className="min-h-[44px]" />
         </div>
         <div className="space-y-1">
           <Label className="text-xs">Cognome utente</Label>
-          <Input value={filterCognome} onChange={e => setFilterCognome(e.target.value)} placeholder="Filtra per cognome" />
+          <Input value={filterCognome} onChange={e => setFilterCognome(e.target.value)} placeholder="Filtra per cognome" className="min-h-[44px]" />
         </div>
         <div className="space-y-1">
           <Label className="text-xs">Data</Label>
           <div className="flex gap-1">
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className={cn("flex-1 justify-start text-left font-normal", !filterDate && "text-muted-foreground")}>
+                <Button variant="outline" className={cn("flex-1 justify-start text-left font-normal min-h-[44px]", !filterDate && "text-muted-foreground")}>
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {filterDate ? format(filterDate, "dd/MM/yyyy") : "Seleziona data"}
                 </Button>
@@ -181,7 +175,7 @@ export default function Archivio() {
               </PopoverContent>
             </Popover>
             {filterDate && (
-              <Button variant="ghost" size="icon" onClick={() => setFilterDate(undefined)} className="shrink-0">
+              <Button variant="ghost" size="icon" onClick={() => setFilterDate(undefined)} className="shrink-0 min-h-[44px] min-w-[44px]">
                 <X className="h-4 w-4" />
               </Button>
             )}
@@ -198,7 +192,7 @@ export default function Archivio() {
         <div className="space-y-2">
           {filtered.map(row => (
             <Card key={row.id}>
-              <CardContent className="flex items-center justify-between py-3">
+              <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-foreground truncate">{row.filename || "—"}</p>
                   <p className="text-sm text-muted-foreground">
@@ -206,11 +200,11 @@ export default function Archivio() {
                     {row.completed_at && ` · ${format(new Date(row.completed_at), "dd/MM/yyyy HH:mm", { locale: it })}`}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 shrink-0 ml-4">
-                  <Button variant="outline" size="sm" className="gap-1" onClick={() => setViewRow(row)}>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button variant="outline" size="sm" className="gap-1 min-h-[44px] sm:min-h-0" onClick={() => setViewRow(row)}>
                     <Eye className="h-3 w-3" /> Visualizza
                   </Button>
-                  <Button variant="outline" size="sm" className="gap-1 text-destructive hover:text-destructive" onClick={() => handleDelete(row.id)}>
+                  <Button variant="outline" size="sm" className="gap-1 text-destructive hover:text-destructive min-h-[44px] sm:min-h-0" onClick={() => handleDelete(row.id)}>
                     <Trash2 className="h-3 w-3" /> Elimina
                   </Button>
                 </div>
@@ -220,7 +214,6 @@ export default function Archivio() {
         </div>
       )}
 
-      {/* Transcript modal */}
       {viewRow && (
         <TranscriptModal
           open={!!viewRow}

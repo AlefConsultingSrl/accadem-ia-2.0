@@ -20,7 +20,6 @@ export default function GestioneConversazioni() {
   const [loading, setLoading] = useState(true);
   const [filterNome, setFilterNome] = useState("");
 
-  // Confirm dialog
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMessage, setConfirmMessage] = useState("");
   const [confirmAction, setConfirmAction] = useState<() => void>(() => {});
@@ -85,21 +84,18 @@ export default function GestioneConversazioni() {
   };
 
   const handleEdit = (conv: Conversation) => {
-    // Navigate to edit flow: setup temi with preloaded data
     navigate(`/modifica-conversazione/${conv.id}`);
   };
 
   return (
-    <div className="container py-8 space-y-6 animate-fade-in">
-      <h1 className="font-display text-3xl font-bold">Gestione conversazioni</h1>
+    <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
+      <h1 className="font-display text-2xl sm:text-3xl font-bold">Gestione conversazioni</h1>
 
-      {/* Filter */}
       <div className="max-w-sm space-y-1">
         <Label className="text-xs">Cerca conversazione</Label>
-        <Input value={filterNome} onChange={e => setFilterNome(e.target.value)} placeholder="Filtra per nome..." />
+        <Input value={filterNome} onChange={e => setFilterNome(e.target.value)} placeholder="Filtra per nome..." className="min-h-[44px]" />
       </div>
 
-      {/* List */}
       {loading ? (
         <p className="text-muted-foreground">Caricamento...</p>
       ) : filtered.length === 0 ? (
@@ -108,21 +104,21 @@ export default function GestioneConversazioni() {
         <div className="space-y-2">
           {filtered.map(conv => (
             <Card key={conv.id} className={conv.status === "freezed" ? "opacity-60" : ""}>
-              <CardContent className="flex items-center justify-between py-3">
-                <div className="flex items-center gap-3 min-w-0">
+              <CardContent className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 py-3">
+                <div className="flex items-center gap-3 min-w-0 flex-wrap">
                   <span className="font-medium text-foreground truncate">{conv.nome}</span>
-                  <Badge variant={conv.status === "active" ? "default" : "secondary"}>
+                  <Badge variant={conv.status === "active" ? "default" : "secondary"} className="shrink-0">
                     {conv.status === "active" ? "Attiva" : "Congelata"}
                   </Badge>
                 </div>
-                <div className="flex items-center gap-2 shrink-0 ml-4">
-                  <Button variant="outline" size="sm" className="gap-1" onClick={() => handleEdit(conv)}>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Button variant="outline" size="sm" className="gap-1 min-h-[44px] sm:min-h-0" onClick={() => handleEdit(conv)}>
                     <Edit className="h-3 w-3" /> Modifica
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="gap-1"
+                    className="gap-1 min-h-[44px] sm:min-h-0"
                     onClick={() => handleToggleFreeze(conv)}
                   >
                     {conv.status === "active" ? (
@@ -134,7 +130,7 @@ export default function GestioneConversazioni() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="gap-1 text-destructive hover:text-destructive"
+                    className="gap-1 text-destructive hover:text-destructive min-h-[44px] sm:min-h-0"
                     onClick={() => handleDelete(conv)}
                   >
                     <Trash2 className="h-3 w-3" /> Elimina
