@@ -25,7 +25,7 @@ const END_MARKER = "—FINE CONVERSAZIONE—";
 export default function Conversazione() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const { toast } = useToast();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -46,6 +46,12 @@ export default function Conversazione() {
   const abortRef = useRef<AbortController | null>(null);
   const sendingRef = useRef(false);
   const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const messagesRef = useRef<ChatMessage[]>([]);
+  const accessTokenRef = useRef<string | null>(null);
+
+  // Keep refs in sync for use in beforeunload
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
+  useEffect(() => { accessTokenRef.current = session?.access_token ?? null; }, [session]);
 
   const startSlowTimer = () => {
     clearSlowTimer();
@@ -62,11 +68,76 @@ export default function Conversazione() {
     setShowSlowModal(false);
   };
 
+  // --- Silent save for abandoned conversations ---
+  const buildCutFilename = (now: Date) => {
+    const dateStr = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
+    const timeStr = `${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+    return `${convName}${profile?.cognome ?? ""}${profile?.nome ?? ""}${dateStr}_CUT_${timeStr}`;
+  };
+
+  const saveAbandonedTranscript = () => {
+    const msgs = messagesRef.current;
+    if (!profile || !conversationId || conversationEnded || msgs.length < 2) return;
+
+    const now = new Date();
+    const filename = buildCutFilename(now);
+    const transcript = msgs.map((m) => ({ role: m.role, text: m.content }));
+
+    // Fire-and-forget via Supabase client
+    supabase.from("completed_conversations").insert({
+      conversation_id: conversationId,
+      user_id: profile.id,
+      full_transcript: transcript,
+      filename,
+      completed_at: now.toISOString(),
+    }).then(() => {});
+  };
+
+  const saveAbandonedViaBeacon = () => {
+    const msgs = messagesRef.current;
+    if (!profile || !conversationId || conversationEnded || msgs.length < 2) return;
+
+    const now = new Date();
+    const filename = buildCutFilename(now);
+    const transcript = msgs.map((m) => ({ role: m.role, text: m.content }));
+
+    const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/completed_conversations`;
+    const body = JSON.stringify({
+      conversation_id: conversationId,
+      user_id: profile.id,
+      full_transcript: transcript,
+      filename,
+      completed_at: now.toISOString(),
+    });
+
+    // fetch with keepalive works in beforeunload unlike sendBeacon (needs custom headers)
+    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    const token = accessTokenRef.current;
+
+    fetch(url, {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": anonKey,
+        "Authorization": `Bearer ${token || anonKey}`,
+        "Prefer": "return=minimal",
+      },
+      body,
+    }).catch(() => {});
+  };
+
+  // beforeunload listener
   useEffect(() => {
+    const onBeforeUnload = () => {
+      saveAbandonedViaBeacon();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
     return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
       if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
     };
-  }, []);
+  }, [profile, conversationId, conversationEnded, convName]);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -301,6 +372,7 @@ export default function Conversazione() {
 
   const handleAbandonConfirm = () => {
     setShowAbandonModal(false);
+    saveAbandonedTranscript();
     if (pendingNavigation) pendingNavigation();
   };
 
