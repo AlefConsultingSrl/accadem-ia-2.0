@@ -114,13 +114,18 @@ export default function Conversazione() {
           messages: triggerMessages,
           systemPrompt,
           onDelta: upsertFirst,
-          onDone: () => setIsLoading(false),
+          onDone: () => {},
           signal: controller.signal,
         });
       } catch (e: any) {
         if (e.name !== "AbortError") {
-          toast({ title: "Errore", description: e.message || "Errore avvio conversazione.", variant: "destructive" });
+          toast({
+            title: e.message?.includes("troppo tempo") ? "Timeout conversazione" : "Errore",
+            description: e.message || "Errore avvio conversazione.",
+            variant: "destructive",
+          });
         }
+      } finally {
         setIsLoading(false);
       }
     };
