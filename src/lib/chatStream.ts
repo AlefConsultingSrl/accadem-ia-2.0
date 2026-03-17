@@ -1,5 +1,7 @@
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/conversation-chat`;
 
+const INACTIVITY_TIMEOUT_MS = 45_000; // 45s: if no chunk arrives, stream is considered dead
+
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
 export async function streamChat({
