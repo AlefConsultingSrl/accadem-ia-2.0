@@ -201,7 +201,9 @@ export default function Conversazione() {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    let firstChunk = true;
     const upsertAssistant = (chunk: string) => {
+      if (firstChunk) { clearSlowTimer(); firstChunk = false; }
       assistantSoFar += chunk;
       setMessages((prev) => {
         const last = prev[prev.length - 1];
