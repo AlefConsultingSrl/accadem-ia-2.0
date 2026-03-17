@@ -374,6 +374,7 @@ export default function Conversazione() {
 
   const handleAbandonConfirm = () => {
     setShowAbandonModal(false);
+    saveAbandonedTranscript();
     if (pendingNavigation) pendingNavigation();
   };
 
