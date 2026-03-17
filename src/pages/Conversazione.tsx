@@ -192,7 +192,6 @@ export default function Conversazione() {
         systemPrompt,
         onDelta: upsertAssistant,
         onDone: () => {
-          setIsLoading(false);
           if (assistantSoFar.includes(END_MARKER)) {
             setConversationEnded(true);
             setShowEndModal(true);
@@ -202,11 +201,15 @@ export default function Conversazione() {
       });
     } catch (e: any) {
       if (e.name !== "AbortError") {
-        toast({ title: "Errore", description: e.message || "Errore nella comunicazione.", variant: "destructive" });
+        toast({
+          title: e.message?.includes("troppo tempo") ? "Timeout conversazione" : "Errore",
+          description: e.message || "Errore nella comunicazione.",
+          variant: "destructive",
+        });
       }
-      setIsLoading(false);
     } finally {
       sendingRef.current = false;
+      setIsLoading(false);
     }
   };
 
