@@ -47,11 +47,11 @@ export default function Conversazione() {
   const sendingRef = useRef(false);
   const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const messagesRef = useRef<ChatMessage[]>([]);
+  const accessTokenRef = useRef<string | null>(null);
 
-  // Keep messagesRef in sync for use in beforeunload
-  useEffect(() => {
-    messagesRef.current = messages;
-  }, [messages]);
+  // Keep refs in sync for use in beforeunload
+  useEffect(() => { messagesRef.current = messages; }, [messages]);
+  useEffect(() => { accessTokenRef.current = session?.access_token ?? null; }, [session]);
 
   const startSlowTimer = () => {
     clearSlowTimer();
