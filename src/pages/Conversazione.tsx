@@ -238,6 +238,7 @@ export default function Conversazione() {
         });
       }
     } finally {
+      clearSlowTimer();
       sendingRef.current = false;
       setIsLoading(false);
     }
