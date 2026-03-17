@@ -430,6 +430,25 @@ export default function Conversazione() {
         message="Abbandonando perderai la conversazione in corso. Vuoi procedere?"
         onConfirm={handleAbandonConfirm}
       />
+
+      {/* Slow response informational modal */}
+      <AlertDialog open={showSlowModal} onOpenChange={setShowSlowModal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Un momento, stiamo elaborando...</AlertDialogTitle>
+            <AlertDialogDescription className="whitespace-pre-line">
+              Il sistema AI sta impiegando più tempo del solito a causa di rallentamenti temporanei dell'infrastruttura. La conversazione è ancora attiva.
+              {"\n\n"}
+              Ti chiediamo di tenere aperta questa pagina: la risposta arriverà a breve.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowSlowModal(false)} className="min-h-[44px] sm:min-h-0">
+              Ho capito
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
