@@ -190,6 +190,7 @@ export default function Conversazione() {
     setMessages(newMessages);
     setInput("");
     setIsLoading(true);
+    startSlowTimer();
 
     const apiMessages: ChatMessage[] = [
       { role: "user", content: "Inizia la conversazione" },
