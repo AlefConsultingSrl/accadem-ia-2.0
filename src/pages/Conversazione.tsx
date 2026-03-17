@@ -46,6 +46,12 @@ export default function Conversazione() {
   const abortRef = useRef<AbortController | null>(null);
   const sendingRef = useRef(false);
   const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const messagesRef = useRef<ChatMessage[]>([]);
+
+  // Keep messagesRef in sync for use in beforeunload
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
 
   const startSlowTimer = () => {
     clearSlowTimer();
