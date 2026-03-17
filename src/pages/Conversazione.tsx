@@ -111,6 +111,7 @@ export default function Conversazione() {
 
     const autoStart = async () => {
       setIsLoading(true);
+      startSlowTimer();
       let assistantSoFar = "";
       const controller = new AbortController();
       abortRef.current = controller;
