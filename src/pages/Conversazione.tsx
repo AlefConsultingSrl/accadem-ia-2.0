@@ -152,6 +152,7 @@ export default function Conversazione() {
           });
         }
       } finally {
+        clearSlowTimer();
         setIsLoading(false);
       }
     };
