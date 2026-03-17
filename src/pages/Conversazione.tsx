@@ -120,7 +120,9 @@ export default function Conversazione() {
         { role: "user", content: "Inizia la conversazione" }
       ];
 
+      let firstChunk = true;
       const upsertFirst = (chunk: string) => {
+        if (firstChunk) { clearSlowTimer(); firstChunk = false; }
         assistantSoFar += chunk;
         setMessages((prev) => {
           const last = prev[prev.length - 1];
