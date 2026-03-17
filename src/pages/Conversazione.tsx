@@ -110,11 +110,9 @@ export default function Conversazione() {
       completed_at: now.toISOString(),
     });
 
-    const blob = new Blob([body], { type: "application/json" });
-
-    // sendBeacon doesn't support custom headers, so we use fetch with keepalive
+    // fetch with keepalive works in beforeunload unlike sendBeacon (needs custom headers)
     const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-    const token = supabase.auth.session?.()?.access_token;
+    const token = accessTokenRef.current;
 
     fetch(url, {
       method: "POST",
