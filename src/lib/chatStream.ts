@@ -66,21 +66,38 @@ export async function streamChat({
   };
 
   while (!streamDone) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    textBuffer += decoder.decode(value, { stream: true });
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    try {
+      const { done, value } = await Promise.race([
+        reader.read(),
+        new Promise<never>((_, reject) => {
+          timeoutId = setTimeout(
+            () => reject(new Error("La risposta sta impiegando troppo tempo. Riprova o riformula la domanda.")),
+            INACTIVITY_TIMEOUT_MS
+          );
+        }),
+      ]);
+      clearTimeout(timeoutId);
 
-    let newlineIndex: number;
-    while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
-      const line = textBuffer.slice(0, newlineIndex);
-      textBuffer = textBuffer.slice(newlineIndex + 1);
+      if (done) break;
+      textBuffer += decoder.decode(value, { stream: true });
 
-      if (line.trim() === "event: message_stop") {
-        streamDone = true;
-        break;
+      let newlineIndex: number;
+      while ((newlineIndex = textBuffer.indexOf("\n")) !== -1) {
+        const line = textBuffer.slice(0, newlineIndex);
+        textBuffer = textBuffer.slice(newlineIndex + 1);
+
+        if (line.trim() === "event: message_stop") {
+          streamDone = true;
+          break;
+        }
+
+        processLine(line);
       }
-
-      processLine(line);
+    } catch (err) {
+      clearTimeout(timeoutId);
+      reader.cancel().catch(() => {});
+      throw err;
     }
   }
 
