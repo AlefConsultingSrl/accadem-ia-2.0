@@ -39,6 +39,7 @@ export default function Conversazione() {
   const [showEndModal, setShowEndModal] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   const [showAbandonModal, setShowAbandonModal] = useState(false);
+  const [showSlowModal, setShowSlowModal] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
