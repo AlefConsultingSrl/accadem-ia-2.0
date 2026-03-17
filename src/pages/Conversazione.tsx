@@ -39,11 +39,34 @@ export default function Conversazione() {
   const [showEndModal, setShowEndModal] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   const [showAbandonModal, setShowAbandonModal] = useState(false);
+  const [showSlowModal, setShowSlowModal] = useState(false);
   const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sendingRef = useRef(false);
+  const slowTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const startSlowTimer = () => {
+    clearSlowTimer();
+    slowTimerRef.current = setTimeout(() => {
+      if (!conversationEnded) setShowSlowModal(true);
+    }, 20_000);
+  };
+
+  const clearSlowTimer = () => {
+    if (slowTimerRef.current) {
+      clearTimeout(slowTimerRef.current);
+      slowTimerRef.current = null;
+    }
+    setShowSlowModal(false);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (slowTimerRef.current) clearTimeout(slowTimerRef.current);
+    };
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -88,6 +111,7 @@ export default function Conversazione() {
 
     const autoStart = async () => {
       setIsLoading(true);
+      startSlowTimer();
       let assistantSoFar = "";
       const controller = new AbortController();
       abortRef.current = controller;
@@ -96,7 +120,9 @@ export default function Conversazione() {
         { role: "user", content: "Inizia la conversazione" }
       ];
 
+      let firstChunk = true;
       const upsertFirst = (chunk: string) => {
+        if (firstChunk) { clearSlowTimer(); firstChunk = false; }
         assistantSoFar += chunk;
         setMessages((prev) => {
           const last = prev[prev.length - 1];
@@ -126,6 +152,7 @@ export default function Conversazione() {
           });
         }
       } finally {
+        clearSlowTimer();
         setIsLoading(false);
       }
     };
@@ -163,6 +190,7 @@ export default function Conversazione() {
     setMessages(newMessages);
     setInput("");
     setIsLoading(true);
+    startSlowTimer();
 
     const apiMessages: ChatMessage[] = [
       { role: "user", content: "Inizia la conversazione" },
@@ -173,7 +201,9 @@ export default function Conversazione() {
     const controller = new AbortController();
     abortRef.current = controller;
 
+    let firstChunk = true;
     const upsertAssistant = (chunk: string) => {
+      if (firstChunk) { clearSlowTimer(); firstChunk = false; }
       assistantSoFar += chunk;
       setMessages((prev) => {
         const last = prev[prev.length - 1];
@@ -208,6 +238,7 @@ export default function Conversazione() {
         });
       }
     } finally {
+      clearSlowTimer();
       sendingRef.current = false;
       setIsLoading(false);
     }
@@ -399,6 +430,25 @@ export default function Conversazione() {
         message="Abbandonando perderai la conversazione in corso. Vuoi procedere?"
         onConfirm={handleAbandonConfirm}
       />
+
+      {/* Slow response informational modal */}
+      <AlertDialog open={showSlowModal} onOpenChange={setShowSlowModal}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Un momento, stiamo elaborando...</AlertDialogTitle>
+            <AlertDialogDescription className="whitespace-pre-line">
+              Il sistema AI sta impiegando più tempo del solito a causa di rallentamenti temporanei dell'infrastruttura. La conversazione è ancora attiva.
+              {"\n\n"}
+              Ti chiediamo di tenere aperta questa pagina: la risposta arriverà a breve.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowSlowModal(false)} className="min-h-[44px] sm:min-h-0">
+              Ho capito
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
