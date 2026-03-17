@@ -25,7 +25,7 @@ const END_MARKER = "—FINE CONVERSAZIONE—";
 export default function Conversazione() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const navigate = useNavigate();
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const { toast } = useToast();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
