@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent } from "@/components/ui/card";
 import { MessageSquare } from "lucide-react";
 
 export default function GuestDashboard() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: conversations, isLoading } = useQuery({
     queryKey: ["conversations-active"],
@@ -22,14 +24,14 @@ export default function GuestDashboard() {
 
   return (
     <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold">Dashboard</h1>
+      <h1 className="font-display text-2xl sm:text-3xl font-bold">{t("dashboard.title")}</h1>
 
       {isLoading ? (
-        <p className="text-muted-foreground">Caricamento...</p>
+        <p className="text-muted-foreground">{t("common.loading")}</p>
       ) : conversations?.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
-            Nessuna conversazione disponibile al momento.
+            {t("dashboard.noneGuest")}
           </CardContent>
         </Card>
       ) : (
