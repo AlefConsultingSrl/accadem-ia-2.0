@@ -78,6 +78,7 @@ export default function LogicCanvas({
   onEditConnection,
   onDeleteConnection,
 }: LogicCanvasProps) {
+  const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
 
   // Dragging state
