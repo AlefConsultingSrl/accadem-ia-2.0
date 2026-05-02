@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ type Conversation = Tables<"conversations">;
 export default function GestioneConversazioni() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterNome, setFilterNome] = useState("");
@@ -37,7 +39,7 @@ export default function GestioneConversazioni() {
       .select("*")
       .order("nome");
     if (error) {
-      toast({ title: "Errore", description: error.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
     } else {
       setConversations(data || []);
     }
@@ -53,14 +55,14 @@ export default function GestioneConversazioni() {
 
   const handleDelete = (conv: Conversation) => {
     showConfirm(
-      `Sei sicuro di voler eliminare la conversazione "${conv.nome}"? Aree, domande e collegamenti logici verranno eliminati. Le conversazioni effettuate in archivio NON saranno eliminate.`,
+      t("manage.confirmDelete", { name: conv.nome }),
       async () => {
         const { error } = await supabase.from("conversations").delete().eq("id", conv.id);
         if (error) {
-          toast({ title: "Errore", description: error.message, variant: "destructive" });
+          toast({ title: t("common.error"), description: error.message, variant: "destructive" });
         } else {
           setConversations(prev => prev.filter(c => c.id !== conv.id));
-          toast({ title: "Eliminata", description: "Conversazione eliminata." });
+          toast({ title: t("manage.deleted"), description: t("manage.deletedDesc") });
         }
       }
     );
@@ -73,12 +75,12 @@ export default function GestioneConversazioni() {
       .update({ status: newStatus })
       .eq("id", conv.id);
     if (error) {
-      toast({ title: "Errore", description: error.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
     } else {
       setConversations(prev => prev.map(c => c.id === conv.id ? { ...c, status: newStatus } : c));
       toast({
-        title: newStatus === "freezed" ? "Congelata" : "Attivata",
-        description: `Conversazione ${newStatus === "freezed" ? "congelata" : "attivata"}.`,
+        title: newStatus === "freezed" ? t("manage.frozen") : t("manage.activated"),
+        description: newStatus === "freezed" ? t("manage.frozenDesc") : t("manage.activatedDesc"),
       });
     }
   };
@@ -89,17 +91,17 @@ export default function GestioneConversazioni() {
 
   return (
     <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold">Gestione conversazioni</h1>
+      <h1 className="font-display text-2xl sm:text-3xl font-bold">{t("manage.title")}</h1>
 
       <div className="max-w-sm space-y-1">
-        <Label className="text-xs">Cerca conversazione</Label>
-        <Input value={filterNome} onChange={e => setFilterNome(e.target.value)} placeholder="Filtra per nome..." className="min-h-[44px]" />
+        <Label className="text-xs">{t("manage.search")}</Label>
+        <Input value={filterNome} onChange={e => setFilterNome(e.target.value)} placeholder={t("manage.searchPlaceholder")} className="min-h-[44px]" />
       </div>
 
       {loading ? (
-        <p className="text-muted-foreground">Caricamento...</p>
+        <p className="text-muted-foreground">{t("common.loading")}</p>
       ) : filtered.length === 0 ? (
-        <Card><CardContent className="py-12 text-center text-muted-foreground">Nessuna conversazione trovata.</CardContent></Card>
+        <Card><CardContent className="py-12 text-center text-muted-foreground">{t("manage.none")}</CardContent></Card>
       ) : (
         <div className="space-y-2">
           {filtered.map(conv => (
@@ -108,12 +110,12 @@ export default function GestioneConversazioni() {
                 <div className="flex items-center gap-3 min-w-0 flex-wrap">
                   <span className="font-medium text-foreground truncate">{conv.nome}</span>
                   <Badge variant={conv.status === "active" ? "default" : "secondary"} className="shrink-0">
-                    {conv.status === "active" ? "Attiva" : "Congelata"}
+                    {conv.status === "active" ? t("dashboard.active") : t("dashboard.freezed")}
                   </Badge>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Button variant="outline" size="sm" className="gap-1 min-h-[44px] sm:min-h-0" onClick={() => handleEdit(conv)}>
-                    <Edit className="h-3 w-3" /> Modifica
+                    <Edit className="h-3 w-3" /> {t("common.edit")}
                   </Button>
                   <Button
                     variant="outline"
@@ -122,9 +124,9 @@ export default function GestioneConversazioni() {
                     onClick={() => handleToggleFreeze(conv)}
                   >
                     {conv.status === "active" ? (
-                      <><Snowflake className="h-3 w-3" /> Freeze</>
+                      <><Snowflake className="h-3 w-3" /> {t("manage.freeze")}</>
                     ) : (
-                      <><Zap className="h-3 w-3" /> Attiva</>
+                      <><Zap className="h-3 w-3" /> {t("manage.activate")}</>
                     )}
                   </Button>
                   <Button
@@ -133,7 +135,7 @@ export default function GestioneConversazioni() {
                     className="gap-1 text-destructive hover:text-destructive min-h-[44px] sm:min-h-0"
                     onClick={() => handleDelete(conv)}
                   >
-                    <Trash2 className="h-3 w-3" /> Elimina
+                    <Trash2 className="h-3 w-3" /> {t("common.delete")}
                   </Button>
                 </div>
               </CardContent>

@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Snowflake, ArrowLeft, ArrowRight } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 
@@ -30,6 +31,7 @@ export default function ModificaConversazione() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [nome, setNome] = useState("");
   const [originalNome, setOriginalNome] = useState("");
@@ -57,7 +59,7 @@ export default function ModificaConversazione() {
         .single();
 
       if (!conv) {
-        toast({ title: "Errore", description: "Conversazione non trovata.", variant: "destructive" });
+        toast({ title: t("common.error"), description: t("editConv.notFound"), variant: "destructive" });
         navigate("/gestione");
         return;
       }
@@ -104,7 +106,7 @@ export default function ModificaConversazione() {
     setAreas(prev => [...prev, { localId: generateId(), contenuto_testo: "", questions: [] }]);
 
   const deleteArea = (idx: number) =>
-    showConfirm("Sei sicuro di voler eliminare questa area e tutte le domande associate?", () =>
+    showConfirm(t("newConv.confirmDeleteArea"), () =>
       setAreas(prev => prev.filter((_, i) => i !== idx)));
 
   const addQuestion = (areaIdx: number) =>
@@ -116,7 +118,7 @@ export default function ModificaConversazione() {
       i === areaIdx ? { ...a, questions: a.questions.map((q, j) => j === qIdx ? { ...q, contenuto_testo: text } : q) } : a));
 
   const deleteQuestion = (areaIdx: number, qIdx: number) =>
-    showConfirm("Sei sicuro di voler eliminare questa domanda?", () =>
+    showConfirm(t("newConv.confirmDeleteQuestion"), () =>
       setAreas(prev => prev.map((a, i) =>
         i === areaIdx ? { ...a, questions: a.questions.filter((_, j) => j !== qIdx) } : a)));
 
@@ -126,17 +128,17 @@ export default function ModificaConversazione() {
 
   const validate = (): boolean => {
     if (!nome.trim()) {
-      toast({ title: "Errore", description: "Inserisci un nome per la conversazione.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("newConv.errNameRequired"), variant: "destructive" });
       return false;
     }
     for (let i = 0; i < areas.length; i++) {
       if (!areas[i].contenuto_testo.trim()) {
-        toast({ title: "Errore", description: `L'area ${i + 1} non può essere vuota.`, variant: "destructive" });
+        toast({ title: t("common.error"), description: t("newConv.errAreaEmpty", { n: i + 1 }), variant: "destructive" });
         return false;
       }
       for (let j = 0; j < areas[i].questions.length; j++) {
         if (!areas[i].questions[j].contenuto_testo.trim()) {
-          toast({ title: "Errore", description: `La domanda [${i + 1}.${j + 1}] non può essere vuota.`, variant: "destructive" });
+          toast({ title: t("common.error"), description: t("newConv.errQuestionEmpty", { a: i + 1, q: j + 1 }), variant: "destructive" });
           return false;
         }
       }
@@ -157,7 +159,7 @@ export default function ModificaConversazione() {
           .neq("id", conversationId)
           .maybeSingle();
         if (existing) {
-          toast({ title: "Errore", description: "Esiste già una conversazione con questo nome.", variant: "destructive" });
+          toast({ title: t("common.error"), description: t("newConv.errNameExists"), variant: "destructive" });
           setSaving(false);
           return;
         }
@@ -192,25 +194,25 @@ export default function ModificaConversazione() {
         }
       }
 
-      toast({ title: "Successo", description: "Conversazione aggiornata!" });
+      toast({ title: t("common.success"), description: t("editConv.updateSuccess") });
       navigate(`/modifica-logica/${conversationId}`);
     } catch (error: any) {
-      toast({ title: "Errore", description: error?.message || "Errore nel salvataggio.", variant: "destructive" });
+      toast({ title: t("common.error"), description: error?.message || t("newConv.errSave"), variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
 
   if (loading) {
-    return <div className="container py-8 text-muted-foreground px-4">Caricamento...</div>;
+    return <div className="container py-8 text-muted-foreground px-4">{t("common.loading")}</div>;
   }
 
   return (
     <div className="container py-6 sm:py-8 max-w-3xl animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">Modifica temi</h1>
+      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">{t("editConv.title")}</h1>
 
       <div className="mb-6 space-y-2">
-        <Label htmlFor="conv-nome" className="text-base font-semibold">Nome conversazione</Label>
+        <Label htmlFor="conv-nome" className="text-base font-semibold">{t("newConv.convName")}</Label>
         <Input id="conv-nome" value={nome} onChange={(e) => setNome(e.target.value)} className="text-base min-h-[44px]" />
       </div>
 
@@ -223,19 +225,19 @@ export default function ModificaConversazione() {
               <div className="flex items-start gap-2 sm:gap-3">
                 <span className="text-sm font-mono font-semibold text-primary mt-2 shrink-0">[{areaNum}.0]</span>
                 <div className="flex-1 space-y-1">
-                  <Label className="text-sm font-semibold">Area</Label>
+                  <Label className="text-sm font-semibold">{t("newConv.area")}</Label>
                   <textarea
                     className={`scala-textarea ${areaEmpty ? "border-destructive" : ""}`}
                     value={area.contenuto_testo}
                     onChange={(e) => updateAreaText(areaIdx, e.target.value)}
-                    placeholder="Descrivi il tema dell'area..."
+                    placeholder={t("newConv.areaPlaceholder")}
                   />
                 </div>
                 <div className="flex flex-col gap-1 mt-6">
-                  <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8" onClick={() => addQuestion(areaIdx)} title="Aggiungi domanda">
+                  <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8" onClick={() => addQuestion(areaIdx)} title={t("newConv.addQuestion")}>
                     <Plus className="h-3 w-3" />
                   </Button>
-                  <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive" onClick={() => deleteArea(areaIdx)} title="Elimina area" disabled={areas.length <= 1}>
+                  <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive" onClick={() => deleteArea(areaIdx)} title={t("newConv.deleteArea")} disabled={areas.length <= 1}>
                     <Trash2 className="h-3 w-3" />
                   </Button>
                 </div>
@@ -247,19 +249,19 @@ export default function ModificaConversazione() {
                   <div key={q.localId} className="flex items-start gap-2 sm:gap-3 ml-2 sm:ml-8">
                     <span className="text-sm font-mono font-semibold text-muted-foreground mt-2 shrink-0">[{areaNum}.{qIdx + 1}]</span>
                     <div className="flex-1 space-y-1">
-                      <Label className="text-xs text-muted-foreground">Domanda</Label>
+                      <Label className="text-xs text-muted-foreground">{t("newConv.question")}</Label>
                       <textarea
                         className={`scala-textarea ${q.is_freezed ? "opacity-50" : ""} ${qEmpty ? "border-destructive" : ""}`}
                         value={q.contenuto_testo}
                         onChange={(e) => updateQuestionText(areaIdx, qIdx, e.target.value)}
-                        placeholder="Scrivi la domanda..."
+                        placeholder={t("newConv.questionPlaceholder")}
                       />
                     </div>
                     <div className="flex flex-col gap-1 mt-6">
-                      <Button variant="outline" size="icon" className={`h-10 w-10 sm:h-8 sm:w-8 ${q.is_freezed ? "bg-accent text-accent-foreground" : ""}`} onClick={() => toggleFreeze(areaIdx, qIdx)} title={q.is_freezed ? "Sblocca" : "Congela"}>
+                      <Button variant="outline" size="icon" className={`h-10 w-10 sm:h-8 sm:w-8 ${q.is_freezed ? "bg-accent text-accent-foreground" : ""}`} onClick={() => toggleFreeze(areaIdx, qIdx)} title={q.is_freezed ? t("newConv.unfreeze") : t("newConv.freeze")}>
                         <Snowflake className="h-3 w-3" />
                       </Button>
-                      <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive" onClick={() => deleteQuestion(areaIdx, qIdx)} title="Elimina domanda">
+                      <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive" onClick={() => deleteQuestion(areaIdx, qIdx)} title={t("newConv.deleteQuestion")}>
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
@@ -270,7 +272,7 @@ export default function ModificaConversazione() {
               {area.contenuto_testo.trim().length > 0 && (
                 <div className="ml-2 sm:ml-8">
                   <Button variant="ghost" size="sm" className="text-xs text-muted-foreground gap-1 min-h-[44px] sm:min-h-0" onClick={() => addQuestion(areaIdx)}>
-                    <Plus className="h-3 w-3" /> Aggiungi domanda
+                    <Plus className="h-3 w-3" /> {t("newConv.addQuestion")}
                   </Button>
                 </div>
               )}
@@ -280,17 +282,17 @@ export default function ModificaConversazione() {
 
         {areas.length > 0 && areas[areas.length - 1].contenuto_testo.trim().length > 0 && (
           <Button variant="outline" className="w-full gap-2 min-h-[44px]" onClick={addArea}>
-            <Plus className="h-4 w-4" /> Aggiungi area
+            <Plus className="h-4 w-4" /> {t("newConv.addArea")}
           </Button>
         )}
       </div>
 
       <div className="flex justify-between mt-8 pt-6 border-t border-border">
-        <Button variant="outline" onClick={() => showConfirm("Sei sicuro di voler tornare indietro? Le modifiche non salvate andranno perse.", () => navigate("/gestione"))} className="gap-2 min-h-[44px]">
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Indietro</span>
+        <Button variant="outline" onClick={() => showConfirm(t("editConv.confirmBack"), () => navigate("/gestione"))} className="gap-2 min-h-[44px]">
+          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">{t("common.back")}</span>
         </Button>
         <Button onClick={handleSave} disabled={saving} className="gap-2 min-h-[44px]">
-          {saving ? "Salvataggio..." : <><span className="hidden sm:inline">Conferma e procedi</span><span className="sm:hidden">Procedi</span></>}
+          {saving ? t("common.saving") : <><span className="hidden sm:inline">{t("newConv.proceed")}</span><span className="sm:hidden">{t("newConv.proceedShort")}</span></>}
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>

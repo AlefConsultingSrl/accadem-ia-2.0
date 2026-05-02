@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -20,7 +21,7 @@ import {
 import { Calendar } from "@/components/ui/calendar";
 import { Eye, Trash2, CalendarIcon, X } from "lucide-react";
 import { format } from "date-fns";
-import { it } from "date-fns/locale";
+import { it as itLocale, enUS as enLocale } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import TranscriptModal from "@/components/archivio/TranscriptModal";
@@ -39,6 +40,9 @@ interface CompletedRow {
 
 export default function Archivio() {
   const { toast } = useToast();
+  const { t, i18n } = useTranslation();
+  const dateLocale = i18n.language?.startsWith("en") ? enLocale : itLocale;
+
   const [rows, setRows] = useState<CompletedRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [conversations, setConversations] = useState<{ id: string; nome: string }[]>([]);
@@ -61,7 +65,7 @@ export default function Archivio() {
       .order("completed_at", { ascending: false });
 
     if (error) {
-      toast({ title: "Errore", description: error.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
       setLoading(false);
       return;
     }
@@ -126,26 +130,25 @@ export default function Archivio() {
     setConfirmOpen(false);
     const { error } = await supabase.from("completed_conversations").delete().eq("id", deleteId);
     if (error) {
-      toast({ title: "Errore", description: error.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
     } else {
       setRows(prev => prev.filter(r => r.id !== deleteId));
-      toast({ title: "Eliminata", description: "Conversazione eliminata dall'archivio." });
+      toast({ title: t("archive.deleted"), description: t("archive.deletedDesc") });
     }
     setDeleteId(null);
   };
 
   return (
     <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold">Archivio</h1>
+      <h1 className="font-display text-2xl sm:text-3xl font-bold">{t("archive.title")}</h1>
 
-      {/* Filters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="space-y-1">
-          <Label className="text-xs">Conversazione</Label>
+          <Label className="text-xs">{t("archive.filterConv")}</Label>
           <Select value={filterConv} onValueChange={setFilterConv}>
-            <SelectTrigger className="min-h-[44px]"><SelectValue placeholder="Tutte" /></SelectTrigger>
+            <SelectTrigger className="min-h-[44px]"><SelectValue placeholder={t("archive.filterAll")} /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="__all__">Tutte</SelectItem>
+              <SelectItem value="__all__">{t("archive.filterAll")}</SelectItem>
               {conversations.map(c => (
                 <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
               ))}
@@ -153,21 +156,21 @@ export default function Archivio() {
           </Select>
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Nome utente</Label>
-          <Input value={filterNome} onChange={e => setFilterNome(e.target.value)} placeholder="Filtra per nome" className="min-h-[44px]" />
+          <Label className="text-xs">{t("archive.filterNome")}</Label>
+          <Input value={filterNome} onChange={e => setFilterNome(e.target.value)} placeholder={t("archive.filterNomePlaceholder")} className="min-h-[44px]" />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Cognome utente</Label>
-          <Input value={filterCognome} onChange={e => setFilterCognome(e.target.value)} placeholder="Filtra per cognome" className="min-h-[44px]" />
+          <Label className="text-xs">{t("archive.filterCognome")}</Label>
+          <Input value={filterCognome} onChange={e => setFilterCognome(e.target.value)} placeholder={t("archive.filterCognomePlaceholder")} className="min-h-[44px]" />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Data</Label>
+          <Label className="text-xs">{t("archive.filterDate")}</Label>
           <div className="flex gap-1">
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" className={cn("flex-1 justify-start text-left font-normal min-h-[44px]", !filterDate && "text-muted-foreground")}>
                   <CalendarIcon className="mr-2 h-4 w-4" />
-                  {filterDate ? format(filterDate, "dd/MM/yyyy") : "Seleziona data"}
+                  {filterDate ? format(filterDate, "dd/MM/yyyy") : t("archive.selectDate")}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
@@ -183,11 +186,10 @@ export default function Archivio() {
         </div>
       </div>
 
-      {/* List */}
       {loading ? (
-        <p className="text-muted-foreground">Caricamento...</p>
+        <p className="text-muted-foreground">{t("common.loading")}</p>
       ) : filtered.length === 0 ? (
-        <Card><CardContent className="py-12 text-center text-muted-foreground">Nessuna conversazione trovata.</CardContent></Card>
+        <Card><CardContent className="py-12 text-center text-muted-foreground">{t("archive.none")}</CardContent></Card>
       ) : (
         <div className="space-y-2">
           {filtered.map(row => (
@@ -197,15 +199,15 @@ export default function Archivio() {
                   <p className="font-medium text-foreground truncate">{row.filename || "—"}</p>
                   <p className="text-sm text-muted-foreground">
                     {row.user_nome} {row.user_cognome}
-                    {row.completed_at && ` · ${format(new Date(row.completed_at), "dd/MM/yyyy HH:mm", { locale: it })}`}
+                    {row.completed_at && ` · ${format(new Date(row.completed_at), "dd/MM/yyyy HH:mm", { locale: dateLocale })}`}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <Button variant="outline" size="sm" className="gap-1 min-h-[44px] sm:min-h-0" onClick={() => setViewRow(row)}>
-                    <Eye className="h-3 w-3" /> Visualizza
+                    <Eye className="h-3 w-3" /> {t("common.view")}
                   </Button>
                   <Button variant="outline" size="sm" className="gap-1 text-destructive hover:text-destructive min-h-[44px] sm:min-h-0" onClick={() => handleDelete(row.id)}>
-                    <Trash2 className="h-3 w-3" /> Elimina
+                    <Trash2 className="h-3 w-3" /> {t("common.delete")}
                   </Button>
                 </div>
               </CardContent>
@@ -226,7 +228,7 @@ export default function Archivio() {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        message="Sei sicuro di voler eliminare questa conversazione dall'archivio? L'azione è irreversibile."
+        message={t("archive.confirmDelete")}
         onConfirm={confirmDelete}
       />
     </div>

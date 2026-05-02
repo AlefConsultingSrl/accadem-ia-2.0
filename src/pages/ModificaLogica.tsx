@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ export default function ModificaLogica() {
   const { conversationId } = useParams<{ conversationId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [areas, setAreas] = useState<AreaWithQuestions[]>([]);
   const [connections, setConnections] = useState<LocalConnection[]>([]);
@@ -72,7 +74,7 @@ export default function ModificaLogica() {
 
   const handleCreateConnection = (fromId: string, toId: string, areaId: string) => {
     if (connections.some(c => c.question_from_id === fromId && c.question_to_id === toId)) {
-      toast({ title: "Errore", description: "Collegamento già esistente.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("logic.errExists"), variant: "destructive" });
       return;
     }
     setPendingConnection({ fromId, toId, areaId });
@@ -89,7 +91,7 @@ export default function ModificaLogica() {
   };
 
   const handleDeleteConnection = (connId: string) => {
-    showConfirm("Sei sicuro di voler eliminare questo collegamento?", () => {
+    showConfirm(t("logic.confirmDelete"), () => {
       setConnections(prev => prev.filter(c => c.id !== connId));
     });
   };
@@ -135,27 +137,27 @@ export default function ModificaLogica() {
         );
         if (error) throw error;
       }
-      toast({ title: "Successo", description: "Conversazione aggiornata con successo!" });
+      toast({ title: t("common.success"), description: t("logic.updateSuccess") });
       navigate("/gestione");
     } catch (error: any) {
-      toast({ title: "Errore", description: error?.message || "Errore nel salvataggio.", variant: "destructive" });
+      toast({ title: t("common.error"), description: error?.message || t("newConv.errSave"), variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) return <div className="container py-8 text-muted-foreground px-4">Caricamento...</div>;
+  if (loading) return <div className="container py-8 text-muted-foreground px-4">{t("common.loading")}</div>;
 
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)]">
       <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 border-b border-border bg-card shrink-0">
-        <Button variant="outline" onClick={() => showConfirm("Tornare indietro? I collegamenti non salvati andranno persi.", () => navigate(`/modifica-conversazione/${conversationId}`))} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">Indietro</span>
+        <Button variant="outline" onClick={() => showConfirm(t("logic.confirmBackEdit"), () => navigate(`/modifica-conversazione/${conversationId}`))} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
+          <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">{t("common.back")}</span>
         </Button>
-        <h1 className="font-display text-base sm:text-xl font-bold truncate mx-2">Modifica logica</h1>
+        <h1 className="font-display text-base sm:text-xl font-bold truncate mx-2">{t("logic.editTitle")}</h1>
         <Button onClick={handleSave} disabled={saving} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
-          <Check className="h-4 w-4" /> <span className="hidden sm:inline">{saving ? "Salvataggio..." : "Conferma e registra"}</span>
-          <span className="sm:hidden">{saving ? "..." : "Salva"}</span>
+          <Check className="h-4 w-4" /> <span className="hidden sm:inline">{saving ? t("common.saving") : t("logic.save")}</span>
+          <span className="sm:hidden">{saving ? t("logic.savingShort") : t("logic.saveShort")}</span>
         </Button>
       </div>
 
