@@ -1,5 +1,6 @@
-import { useState, useCallback } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +28,7 @@ function generateId() {
 export default function NuovaConversazione() {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [nome, setNome] = useState("");
   const [areas, setAreas] = useState<LocalArea[]>([
@@ -48,7 +50,7 @@ export default function NuovaConversazione() {
 
   const handleBack = () => {
     if (hasData) {
-      showConfirm("Hai dati non salvati. Sei sicuro di voler tornare indietro?", () => navigate("/"));
+      showConfirm(t("newConv.confirmBack"), () => navigate("/"));
     } else {
       navigate("/");
     }
@@ -63,7 +65,7 @@ export default function NuovaConversazione() {
   };
 
   const deleteArea = (areaIdx: number) => {
-    showConfirm("Sei sicuro di voler eliminare questa area e tutte le domande associate?", () => {
+    showConfirm(t("newConv.confirmDeleteArea"), () => {
       setAreas(prev => prev.filter((_, i) => i !== areaIdx));
     });
   };
@@ -85,7 +87,7 @@ export default function NuovaConversazione() {
   };
 
   const deleteQuestion = (areaIdx: number, qIdx: number) => {
-    showConfirm("Sei sicuro di voler eliminare questa domanda?", () => {
+    showConfirm(t("newConv.confirmDeleteQuestion"), () => {
       setAreas(prev => prev.map((a, i) =>
         i === areaIdx
           ? { ...a, questions: a.questions.filter((_, j) => j !== qIdx) }
@@ -104,21 +106,21 @@ export default function NuovaConversazione() {
 
   const validate = (): boolean => {
     if (!nome.trim()) {
-      toast({ title: "Errore", description: "Inserisci un nome per la conversazione.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("newConv.errNameRequired"), variant: "destructive" });
       return false;
     }
     if (areas.length === 0) {
-      toast({ title: "Errore", description: "Inserisci almeno un'area.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("newConv.errAreaRequired"), variant: "destructive" });
       return false;
     }
     for (let i = 0; i < areas.length; i++) {
       if (!areas[i].contenuto_testo.trim()) {
-        toast({ title: "Errore", description: `L'area ${i + 1} non può essere vuota.`, variant: "destructive" });
+        toast({ title: t("common.error"), description: t("newConv.errAreaEmpty", { n: i + 1 }), variant: "destructive" });
         return false;
       }
       for (let j = 0; j < areas[i].questions.length; j++) {
         if (!areas[i].questions[j].contenuto_testo.trim()) {
-          toast({ title: "Errore", description: `La domanda [${i + 1}.${j + 1}] non può essere vuota.`, variant: "destructive" });
+          toast({ title: t("common.error"), description: t("newConv.errQuestionEmpty", { a: i + 1, q: j + 1 }), variant: "destructive" });
           return false;
         }
       }
@@ -138,7 +140,7 @@ export default function NuovaConversazione() {
         .maybeSingle();
 
       if (existing) {
-        toast({ title: "Errore", description: "Esiste già una conversazione con questo nome.", variant: "destructive" });
+        toast({ title: t("common.error"), description: t("newConv.errNameExists"), variant: "destructive" });
         setSaving(false);
         return;
       }
@@ -180,10 +182,10 @@ export default function NuovaConversazione() {
         }
       }
 
-      toast({ title: "Successo", description: "Conversazione creata con successo!" });
+      toast({ title: t("common.success"), description: t("newConv.createSuccess") });
       navigate(`/logica/${conv.id}`);
     } catch (error: any) {
-      toast({ title: "Errore", description: error?.message || "Errore nel salvataggio.", variant: "destructive" });
+      toast({ title: t("common.error"), description: error?.message || t("newConv.errSave"), variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -191,15 +193,15 @@ export default function NuovaConversazione() {
 
   return (
     <div className="container py-6 sm:py-8 max-w-3xl animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">Setup temi</h1>
+      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">{t("newConv.title")}</h1>
 
       <div className="mb-6 space-y-2">
-        <Label htmlFor="conv-nome" className="text-base font-semibold">Nome conversazione</Label>
+        <Label htmlFor="conv-nome" className="text-base font-semibold">{t("newConv.convName")}</Label>
         <Input
           id="conv-nome"
           value={nome}
           onChange={(e) => setNome(e.target.value)}
-          placeholder="Inserisci il nome della conversazione"
+          placeholder={t("newConv.convNamePlaceholder")}
           className="text-base min-h-[44px]"
         />
       </div>
@@ -216,12 +218,12 @@ export default function NuovaConversazione() {
                   [{areaNum}.0]
                 </span>
                 <div className="flex-1 space-y-1">
-                  <Label className="text-sm font-semibold">Area</Label>
+                  <Label className="text-sm font-semibold">{t("newConv.area")}</Label>
                   <textarea
                     className={`scala-textarea ${areaEmpty ? "border-destructive" : ""}`}
                     value={area.contenuto_testo}
                     onChange={(e) => updateAreaText(areaIdx, e.target.value)}
-                    placeholder="Descrivi il tema dell'area..."
+                    placeholder={t("newConv.areaPlaceholder")}
                   />
                 </div>
                 <div className="flex flex-col gap-1 mt-6">
@@ -230,7 +232,7 @@ export default function NuovaConversazione() {
                     size="icon"
                     className="h-10 w-10 sm:h-8 sm:w-8"
                     onClick={() => addQuestion(areaIdx)}
-                    title="Aggiungi domanda"
+                    title={t("newConv.addQuestion")}
                   >
                     <Plus className="h-3 w-3" />
                   </Button>
@@ -239,7 +241,7 @@ export default function NuovaConversazione() {
                     size="icon"
                     className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive"
                     onClick={() => deleteArea(areaIdx)}
-                    title="Elimina area"
+                    title={t("newConv.deleteArea")}
                     disabled={areas.length <= 1}
                   >
                     <Trash2 className="h-3 w-3" />
@@ -255,12 +257,12 @@ export default function NuovaConversazione() {
                       [{areaNum}.{qIdx + 1}]
                     </span>
                     <div className="flex-1 space-y-1">
-                      <Label className="text-xs text-muted-foreground">Domanda</Label>
+                      <Label className="text-xs text-muted-foreground">{t("newConv.question")}</Label>
                       <textarea
                         className={`scala-textarea ${q.is_freezed ? "opacity-50" : ""} ${qEmpty ? "border-destructive" : ""}`}
                         value={q.contenuto_testo}
                         onChange={(e) => updateQuestionText(areaIdx, qIdx, e.target.value)}
-                        placeholder="Scrivi la domanda..."
+                        placeholder={t("newConv.questionPlaceholder")}
                       />
                     </div>
                     <div className="flex flex-col gap-1 mt-6">
@@ -269,7 +271,7 @@ export default function NuovaConversazione() {
                         size="icon"
                         className={`h-10 w-10 sm:h-8 sm:w-8 ${q.is_freezed ? "bg-accent text-accent-foreground" : ""}`}
                         onClick={() => toggleFreeze(areaIdx, qIdx)}
-                        title={q.is_freezed ? "Sblocca" : "Congela"}
+                        title={q.is_freezed ? t("newConv.unfreeze") : t("newConv.freeze")}
                       >
                         <Snowflake className="h-3 w-3" />
                       </Button>
@@ -278,7 +280,7 @@ export default function NuovaConversazione() {
                         size="icon"
                         className="h-10 w-10 sm:h-8 sm:w-8 text-destructive hover:text-destructive"
                         onClick={() => deleteQuestion(areaIdx, qIdx)}
-                        title="Elimina domanda"
+                        title={t("newConv.deleteQuestion")}
                       >
                         <Trash2 className="h-3 w-3" />
                       </Button>
@@ -296,7 +298,7 @@ export default function NuovaConversazione() {
                     onClick={() => addQuestion(areaIdx)}
                   >
                     <Plus className="h-3 w-3" />
-                    Aggiungi domanda
+                    {t("newConv.addQuestion")}
                   </Button>
                 </div>
               )}
@@ -307,7 +309,7 @@ export default function NuovaConversazione() {
         {areas.length > 0 && areas[areas.length - 1].contenuto_testo.trim().length > 0 && (
           <Button variant="outline" className="w-full gap-2 min-h-[44px]" onClick={addArea}>
             <Plus className="h-4 w-4" />
-            Aggiungi area
+            {t("newConv.addArea")}
           </Button>
         )}
       </div>
@@ -315,10 +317,10 @@ export default function NuovaConversazione() {
       <div className="flex justify-between mt-8 pt-6 border-t border-border">
         <Button variant="outline" onClick={handleBack} className="gap-2 min-h-[44px]">
           <ArrowLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">Indietro</span>
+          <span className="hidden sm:inline">{t("common.back")}</span>
         </Button>
         <Button onClick={handleConfirmAndProceed} disabled={saving} className="gap-2 min-h-[44px]">
-          {saving ? "Salvataggio..." : <><span className="hidden sm:inline">Conferma e procedi</span><span className="sm:hidden">Procedi</span></>}
+          {saving ? t("common.saving") : <><span className="hidden sm:inline">{t("newConv.proceed")}</span><span className="sm:hidden">{t("newConv.proceedShort")}</span></>}
           <ArrowRight className="h-4 w-4" />
         </Button>
       </div>

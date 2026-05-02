@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
 export default function Profile() {
   const { profile, user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [username, setUsername] = useState(profile?.username ?? "");
   const [newPassword, setNewPassword] = useState("");
@@ -39,17 +41,17 @@ export default function Profile() {
   const handleSubmitClick = () => {
     if (hasPasswordChange) {
       if (newPassword.length < 12) {
-        toast({ title: "Errore", description: "La password deve avere almeno 12 caratteri.", variant: "destructive" });
+        toast({ title: t("common.error"), description: t("profile.errPwdShort"), variant: "destructive" });
         return;
       }
       if (newPassword !== confirmPassword) {
-        toast({ title: "Errore", description: "Le password non coincidono.", variant: "destructive" });
+        toast({ title: t("common.error"), description: t("profile.errMismatch"), variant: "destructive" });
         return;
       }
     }
 
     if (!username.trim()) {
-      toast({ title: "Errore", description: "Lo username non può essere vuoto.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("profile.errUsernameEmpty"), variant: "destructive" });
       return;
     }
 
@@ -70,7 +72,7 @@ export default function Profile() {
           .maybeSingle();
 
         if (existing) {
-          toast({ title: "Errore", description: "Username già esistente, scegline un altro.", variant: "destructive" });
+          toast({ title: t("common.error"), description: t("profile.errUsernameTaken"), variant: "destructive" });
           setLoading(false);
           return;
         }
@@ -90,13 +92,13 @@ export default function Profile() {
         if (error) throw error;
       }
 
-      toast({ title: "Successo", description: "Profilo aggiornato correttamente." });
+      toast({ title: t("common.success"), description: t("profile.updateSuccess") });
       setNewPassword("");
       setConfirmPassword("");
 
       window.location.reload();
     } catch (error: any) {
-      toast({ title: "Errore", description: error.message || "Errore nell'aggiornamento.", variant: "destructive" });
+      toast({ title: t("common.error"), description: error.message || t("profile.errUpdate"), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -106,26 +108,26 @@ export default function Profile() {
 
   return (
     <div className="container py-6 sm:py-8 max-w-lg animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">Profilo</h1>
+      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">{t("profile.title")}</h1>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">I tuoi dati</CardTitle>
+          <CardTitle className="text-lg">{t("profile.yourData")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-2">
-              <Label>Nome</Label>
+              <Label>{t("auth.nome")}</Label>
               <Input value={profile.nome} disabled className="min-h-[44px]" />
             </div>
             <div className="space-y-2">
-              <Label>Cognome</Label>
+              <Label>{t("auth.cognome")}</Label>
               <Input value={profile.cognome} disabled className="min-h-[44px]" />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="username">Username</Label>
+            <Label htmlFor="username">{t("auth.username")}</Label>
             <Input
               id="username"
               value={username}
@@ -135,34 +137,34 @@ export default function Profile() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="newPassword">Nuova Password</Label>
+            <Label htmlFor="newPassword">{t("profile.newPassword")}</Label>
             <Input
               id="newPassword"
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              placeholder="Minimo 12 caratteri (lascia vuoto per non cambiare)"
+              placeholder={t("profile.newPasswordPlaceholder")}
               className="min-h-[44px]"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="confirmPassword">Ripeti Nuova Password</Label>
+            <Label htmlFor="confirmPassword">{t("profile.confirmPassword")}</Label>
             <Input
               id="confirmPassword"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Ripeti la nuova password"
+              placeholder={t("profile.confirmPasswordPlaceholder")}
               className="min-h-[44px]"
             />
           </div>
 
           <div className="flex gap-3 pt-2">
             <Button onClick={handleSubmitClick} disabled={loading} className="min-h-[44px]">
-              {loading ? "Salvataggio..." : "Conferma"}
+              {loading ? t("common.saving") : t("common.confirm")}
             </Button>
             <Button variant="outline" onClick={handleCancel} disabled={loading} className="min-h-[44px]">
-              Annulla
+              {t("common.cancel")}
             </Button>
           </div>
         </CardContent>
@@ -171,19 +173,19 @@ export default function Profile() {
       <AlertDialog open={showConfirm} onOpenChange={setShowConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Conferma modifiche</AlertDialogTitle>
+            <AlertDialogTitle>{t("profile.confirmTitle")}</AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
               {usernameChanged && (
                 <span className="block text-destructive font-medium">
-                  ⚠️ Attenzione: cambiando username dovrai usarlo per il prossimo accesso.
+                  {t("profile.confirmUsernameWarn")}
                 </span>
               )}
-              <span className="block">Sei sicuro di voler salvare le modifiche?</span>
+              <span className="block">{t("profile.confirmMessage")}</span>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>No</AlertDialogCancel>
-            <AlertDialogAction onClick={handleConfirm}>Sì</AlertDialogAction>
+            <AlertDialogCancel>{t("common.no")}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirm}>{t("common.yes")}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

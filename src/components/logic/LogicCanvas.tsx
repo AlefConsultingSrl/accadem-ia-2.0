@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from "react";
+import { useTranslation } from "react-i18next";
 import type { AreaWithQuestions, LocalConnection, NodePosition } from "./types";
 
 interface LogicCanvasProps {
@@ -77,6 +78,7 @@ export default function LogicCanvas({
   onEditConnection,
   onDeleteConnection,
 }: LogicCanvasProps) {
+  const { t } = useTranslation();
   const svgRef = useRef<SVGSVGElement>(null);
 
   // Dragging state
@@ -412,8 +414,8 @@ export default function LogicCanvas({
   };
 
   const instructionText = isTouchDevice
-    ? "💡 Trascina cerchi/aree per riposizionare. Tieni premuto un cerchio per creare un collegamento. Tap su una freccia per modificare."
-    : "💡 Trascina cerchi/aree per riposizionare. Click destro su un cerchio e trascina verso un altro (stessa area) per creare un collegamento. Click su una freccia per modificare. Canc per eliminare.";
+    ? t("logic.instructionsTouch")
+    : t("logic.instructionsDesktop");
 
   return (
     <div className="w-full h-full overflow-auto bg-muted/30">

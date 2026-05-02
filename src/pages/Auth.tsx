@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import PoweredByAlta from "@/components/PoweredByAlta";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,6 +15,7 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [username, setUsername] = useState("");
   const [nome, setNome] = useState("");
@@ -28,7 +31,7 @@ export default function Auth() {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
 
     if (error) {
-      toast({ title: "Errore", description: "Credenziali non valide.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("auth.errInvalid"), variant: "destructive" });
     } else {
       navigate("/");
     }
@@ -40,13 +43,13 @@ export default function Auth() {
     setLoading(true);
 
     if (password !== passwordConfirm) {
-      toast({ title: "Errore", description: "Le password non coincidono.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("auth.errMismatch"), variant: "destructive" });
       setLoading(false);
       return;
     }
 
     if (password.length < 12) {
-      toast({ title: "Errore", description: "La password deve avere almeno 12 caratteri.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("auth.errPwdShort"), variant: "destructive" });
       setLoading(false);
       return;
     }
@@ -58,7 +61,7 @@ export default function Auth() {
       .maybeSingle();
 
     if (existingUser) {
-      toast({ title: "Errore", description: "Username già esistente, scegline un altro.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("auth.errUsernameTaken"), variant: "destructive" });
       setLoading(false);
       return;
     }
@@ -70,7 +73,7 @@ export default function Auth() {
     });
 
     if (authError || !authData.user) {
-      toast({ title: "Errore", description: authError?.message || "Errore nella registrazione.", variant: "destructive" });
+      toast({ title: t("common.error"), description: authError?.message || t("auth.errRegister"), variant: "destructive" });
       setLoading(false);
       return;
     }
@@ -83,43 +86,44 @@ export default function Auth() {
     });
 
     if (profileError) {
-      toast({ title: "Errore", description: "Errore nella creazione del profilo.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("auth.errProfile"), variant: "destructive" });
       setLoading(false);
       return;
     }
 
-    toast({ title: "Registrazione completata", description: "Benvenuto in Accadem-IA!" });
+    toast({ title: t("auth.regSuccess"), description: t("auth.regSuccessDesc") });
     navigate("/");
     setLoading(false);
   };
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-secondary px-4 py-8">
+      <div className="w-full max-w-md flex justify-end mb-2">
+        <LanguageSwitcher compact />
+      </div>
       <Card className="w-full max-w-md bg-card border-border animate-fade-in">
         <CardHeader className="text-center space-y-2">
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-primary">Accadem-IA</h1>
           <p className="text-sm text-muted-foreground italic font-display">
-            Radici nella tradizione, visione nel futuro
+            {t("brand.payoff")}
           </p>
           <CardTitle className="text-xl pt-4">
-            {isLogin ? "Accedi" : "Registrati"}
+            {isLogin ? t("auth.login") : t("auth.register")}
           </CardTitle>
           <CardDescription>
-            {isLogin
-              ? "Inserisci le tue credenziali per accedere"
-              : "Crea il tuo account per iniziare"}
+            {isLogin ? t("auth.loginDesc") : t("auth.registerDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={isLogin ? handleLogin : handleRegister} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="username">Username</Label>
+              <Label htmlFor="username">{t("auth.username")}</Label>
               <Input
                 id="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value.trim())}
                 required
-                placeholder="Il tuo username"
+                placeholder={t("auth.usernamePlaceholder")}
                 autoComplete="username"
                 className="min-h-[44px]"
               />
@@ -128,24 +132,24 @@ export default function Auth() {
             {!isLogin && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-2">
-                  <Label htmlFor="nome">Nome</Label>
+                  <Label htmlFor="nome">{t("auth.nome")}</Label>
                   <Input
                     id="nome"
                     value={nome}
                     onChange={(e) => setNome(e.target.value)}
                     required
-                    placeholder="Nome"
+                    placeholder={t("auth.nomePlaceholder")}
                     className="min-h-[44px]"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="cognome">Cognome</Label>
+                  <Label htmlFor="cognome">{t("auth.cognome")}</Label>
                   <Input
                     id="cognome"
                     value={cognome}
                     onChange={(e) => setCognome(e.target.value)}
                     required
-                    placeholder="Cognome"
+                    placeholder={t("auth.cognomePlaceholder")}
                     className="min-h-[44px]"
                   />
                 </div>
@@ -153,14 +157,14 @@ export default function Auth() {
             )}
 
             <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">{t("auth.password")}</Label>
               <Input
                 id="password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                placeholder={isLogin ? "La tua password" : "Minimo 12 caratteri"}
+                placeholder={isLogin ? t("auth.passwordPlaceholder") : t("auth.passwordRegPlaceholder")}
                 autoComplete={isLogin ? "current-password" : "new-password"}
                 className="min-h-[44px]"
               />
@@ -168,14 +172,14 @@ export default function Auth() {
 
             {!isLogin && (
               <div className="space-y-2">
-                <Label htmlFor="passwordConfirm">Ripeti Password</Label>
+                <Label htmlFor="passwordConfirm">{t("auth.passwordConfirm")}</Label>
                 <Input
                   id="passwordConfirm"
                   type="password"
                   value={passwordConfirm}
                   onChange={(e) => setPasswordConfirm(e.target.value)}
                   required
-                  placeholder="Ripeti la password"
+                  placeholder={t("auth.passwordConfirmPlaceholder")}
                   autoComplete="new-password"
                   className="min-h-[44px]"
                 />
@@ -183,7 +187,7 @@ export default function Auth() {
             )}
 
             <Button type="submit" className="w-full min-h-[44px]" disabled={loading}>
-              {loading ? "Caricamento..." : isLogin ? "Accedi" : "Registrati"}
+              {loading ? t("auth.loadingBtn") : isLogin ? t("auth.login") : t("auth.register")}
             </Button>
           </form>
 
@@ -193,7 +197,7 @@ export default function Auth() {
               onClick={() => setIsLogin(!isLogin)}
               className="text-sm text-primary hover:underline py-2"
             >
-              {isLogin ? "Non hai un account? Registrati" : "Hai già un account? Accedi"}
+              {isLogin ? t("auth.toRegister") : t("auth.toLogin")}
             </button>
           </div>
         </CardContent>

@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useBlocker } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
@@ -12,7 +13,6 @@ import ConfirmDialog from "@/components/ConfirmDialog";
 import {
   AlertDialog,
   AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -27,6 +27,7 @@ export default function Conversazione() {
   const navigate = useNavigate();
   const { profile, session } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
@@ -49,7 +50,6 @@ export default function Conversazione() {
   const messagesRef = useRef<ChatMessage[]>([]);
   const accessTokenRef = useRef<string | null>(null);
 
-  // Keep refs in sync for use in beforeunload
   useEffect(() => { messagesRef.current = messages; }, [messages]);
   useEffect(() => { accessTokenRef.current = session?.access_token ?? null; }, [session]);
 
@@ -68,7 +68,6 @@ export default function Conversazione() {
     setShowSlowModal(false);
   };
 
-  // --- Silent save for abandoned conversations ---
   const buildCutFilename = (now: Date) => {
     const dateStr = `${String(now.getDate()).padStart(2, "0")}-${String(now.getMonth() + 1).padStart(2, "0")}-${now.getFullYear()}`;
     const timeStr = `${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
@@ -83,7 +82,6 @@ export default function Conversazione() {
     const filename = buildCutFilename(now);
     const transcript = msgs.map((m) => ({ role: m.role, text: m.content }));
 
-    // Fire-and-forget via Supabase client
     supabase.from("completed_conversations").insert({
       conversation_id: conversationId,
       user_id: profile.id,
@@ -110,7 +108,6 @@ export default function Conversazione() {
       completed_at: now.toISOString(),
     });
 
-    // fetch with keepalive works in beforeunload unlike sendBeacon (needs custom headers)
     const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
     const token = accessTokenRef.current;
 
@@ -127,7 +124,6 @@ export default function Conversazione() {
     }).catch(() => {});
   };
 
-  // beforeunload listener
   useEffect(() => {
     const onBeforeUnload = () => {
       saveAbandonedViaBeacon();
@@ -144,7 +140,6 @@ export default function Conversazione() {
   };
   useEffect(scrollToBottom, [messages]);
 
-  // Load conversation data
   useEffect(() => {
     if (!conversationId) return;
     (async () => {
@@ -155,7 +150,7 @@ export default function Conversazione() {
         .single();
 
       if (!conv) {
-        toast({ title: "Errore", description: "Conversazione non trovata.", variant: "destructive" });
+        toast({ title: t("common.error"), description: t("conversation.errNotFound"), variant: "destructive" });
         navigate("/");
         return;
       }
@@ -165,7 +160,7 @@ export default function Conversazione() {
         const prompt = await compileSystemPrompt(conversationId);
         setSystemPrompt(prompt);
       } catch (err: any) {
-        toast({ title: "Errore", description: err.message || "Errore compilazione prompt.", variant: "destructive" });
+        toast({ title: t("common.error"), description: err.message || t("conversation.errPromptCompile"), variant: "destructive" });
         navigate("/");
         return;
       }
@@ -174,7 +169,6 @@ export default function Conversazione() {
     })();
   }, [conversationId]);
 
-  // Auto-start
   const hasAutoStarted = useRef(false);
   useEffect(() => {
     if (!dataLoaded || !systemPrompt || hasAutoStarted.current) return;
@@ -217,8 +211,8 @@ export default function Conversazione() {
       } catch (e: any) {
         if (e.name !== "AbortError") {
           toast({
-            title: e.message?.includes("troppo tempo") ? "Timeout conversazione" : "Errore",
-            description: e.message || "Errore avvio conversazione.",
+            title: e.message?.includes("troppo tempo") ? t("conversation.timeoutTitle") : t("common.error"),
+            description: e.message || t("conversation.errStart"),
             variant: "destructive",
           });
         }
@@ -231,7 +225,6 @@ export default function Conversazione() {
     autoStart();
   }, [dataLoaded, systemPrompt]);
 
-  // Navigation blocker
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       !conversationEnded &&
@@ -246,7 +239,6 @@ export default function Conversazione() {
     }
   }, [blocker.state]);
 
-  // Send message
   const handleSend = async () => {
     if (sendingRef.current) return;
     sendingRef.current = true;
@@ -303,8 +295,8 @@ export default function Conversazione() {
     } catch (e: any) {
       if (e.name !== "AbortError") {
         toast({
-          title: e.message?.includes("troppo tempo") ? "Timeout conversazione" : "Errore",
-          description: e.message || "Errore nella comunicazione.",
+          title: e.message?.includes("troppo tempo") ? t("conversation.timeoutTitle") : t("common.error"),
+          description: e.message || t("conversation.errComm"),
           variant: "destructive",
         });
       }
@@ -315,7 +307,6 @@ export default function Conversazione() {
     }
   };
 
-  // Save transcript
   const handleConfirmEnd = async () => {
     if (!profile || !conversationId) return;
     setShowEndModal(false);
@@ -350,9 +341,9 @@ export default function Conversazione() {
     });
 
     if (error) {
-      toast({ title: "Errore", description: "Errore nel salvataggio.", variant: "destructive" });
+      toast({ title: t("common.error"), description: t("conversation.errSave"), variant: "destructive" });
     } else {
-      toast({ title: "Successo", description: "Conversazione salvata!" });
+      toast({ title: t("common.success"), description: t("conversation.saveSuccess") });
       navigate("/");
     }
   };
@@ -389,12 +380,11 @@ export default function Conversazione() {
   };
 
   if (!dataLoaded) {
-    return <div className="container py-8 text-muted-foreground px-4">Caricamento conversazione...</div>;
+    return <div className="container py-8 text-muted-foreground px-4">{t("conversation.loading")}</div>;
   }
 
   return (
     <div className="flex flex-col h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)]">
-      {/* Header */}
       <div className="flex items-center justify-between px-3 sm:px-6 py-2 sm:py-3 border-b border-border bg-card shrink-0">
         <Button variant="outline" size="sm" className="min-h-[44px] sm:min-h-0 text-xs sm:text-sm" onClick={() => {
           if (messages.length > 0 && !conversationEnded) {
@@ -404,17 +394,16 @@ export default function Conversazione() {
             navigate("/");
           }
         }}>
-          ← <span className="hidden sm:inline ml-1">Dashboard</span>
+          ← <span className="hidden sm:inline ml-1">{t("nav.dashboard")}</span>
         </Button>
         <h1 className="font-display text-sm sm:text-lg font-bold truncate mx-2 sm:mx-4 flex-1 text-center">{convName}</h1>
         <div className="w-10 sm:w-20" />
       </div>
 
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 space-y-3">
         {messages.length === 0 && !isLoading && (
           <div className="text-center text-muted-foreground py-12">
-            <p className="font-display text-lg">Avvio conversazione...</p>
+            <p className="font-display text-lg">{t("conversation.starting")}</p>
           </div>
         )}
         {messages.map((msg, i) => (
@@ -436,14 +425,13 @@ export default function Conversazione() {
         {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
           <div className="flex justify-start">
             <div className="bg-muted text-muted-foreground rounded-lg px-4 py-2 text-sm">
-              Sto scrivendo...
+              {t("conversation.writing")}
             </div>
           </div>
         )}
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
       <div className="border-t border-border bg-card px-3 sm:px-4 py-2 sm:py-3 shrink-0">
         <div className="flex gap-2 items-end max-w-3xl mx-auto">
           <textarea
@@ -451,7 +439,7 @@ export default function Conversazione() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={conversationEnded ? "Conversazione terminata" : "Scrivi un messaggio..."}
+            placeholder={conversationEnded ? t("conversation.ended") : t("conversation.inputPlaceholder")}
             disabled={conversationEnded || isLoading}
           />
           <Button
@@ -465,21 +453,20 @@ export default function Conversazione() {
         </div>
       </div>
 
-      {/* End conversation modal */}
       <AlertDialog open={showEndModal} onOpenChange={setShowEndModal}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Conversazione terminata</AlertDialogTitle>
+            <AlertDialogTitle>{t("conversation.endTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Vuoi confermare la conversazione?
+              {t("conversation.endDesc")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="flex-col sm:flex-row gap-2">
             <Button variant="outline" onClick={handleRestart} className="min-h-[44px] sm:min-h-0">
-              Ricomincio
+              {t("conversation.restart")}
             </Button>
             <AlertDialogAction onClick={handleConfirmEnd} className="min-h-[44px] sm:min-h-0">
-              Confermo
+              {t("conversation.confirmEnd")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -488,8 +475,8 @@ export default function Conversazione() {
       <ConfirmDialog
         open={showRestartConfirm}
         onOpenChange={setShowRestartConfirm}
-        title="Conferma ricomincio"
-        message="Scegliendo 'Ricomincio' perderai tutti i dati della conversazione effettuata: vuoi procedere?"
+        title={t("conversation.restartTitle")}
+        message={t("conversation.restartMessage")}
         onConfirm={handleConfirmRestart}
       />
 
@@ -498,25 +485,22 @@ export default function Conversazione() {
         onOpenChange={(open) => {
           if (!open) handleAbandonCancel();
         }}
-        title="Abbandona conversazione"
-        message="Abbandonando perderai la conversazione in corso. Vuoi procedere?"
+        title={t("conversation.abandonTitle")}
+        message={t("conversation.abandonMessage")}
         onConfirm={handleAbandonConfirm}
       />
 
-      {/* Slow response informational modal */}
       <AlertDialog open={showSlowModal} onOpenChange={setShowSlowModal}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Un momento, stiamo elaborando...</AlertDialogTitle>
+            <AlertDialogTitle>{t("conversation.slowTitle")}</AlertDialogTitle>
             <AlertDialogDescription className="whitespace-pre-line">
-              Il sistema AI sta impiegando più tempo del solito a causa di rallentamenti temporanei dell'infrastruttura. La conversazione è ancora attiva.
-              {"\n\n"}
-              Ti chiediamo di tenere aperta questa pagina: la risposta arriverà a breve.
+              {t("conversation.slowMessage")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogAction onClick={() => setShowSlowModal(false)} className="min-h-[44px] sm:min-h-0">
-              Ho capito
+              {t("conversation.slowAck")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

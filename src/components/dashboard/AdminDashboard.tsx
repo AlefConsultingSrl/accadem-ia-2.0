@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const { data: conversations, isLoading } = useQuery({
     queryKey: ["conversations"],
@@ -24,19 +26,19 @@ export default function AdminDashboard() {
   return (
     <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold">Dashboard</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold">{t("dashboard.title")}</h1>
         <Button onClick={() => navigate("/nuova-conversazione")} className="gap-2 min-h-[44px]">
           <Plus className="h-4 w-4" />
-          Crea nuova conversazione
+          {t("dashboard.createNew")}
         </Button>
       </div>
 
       {isLoading ? (
-        <p className="text-muted-foreground">Caricamento...</p>
+        <p className="text-muted-foreground">{t("common.loading")}</p>
       ) : conversations?.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
-            Nessuna conversazione presente. Crea la prima!
+            {t("dashboard.noneAdmin")}
           </CardContent>
         </Card>
       ) : (
@@ -47,7 +49,7 @@ export default function AdminDashboard() {
                 <div className="flex items-center gap-3 min-w-0">
                   <span className="font-medium text-foreground truncate">{conv.nome}</span>
                   <Badge variant={conv.status === "active" ? "default" : "secondary"} className="shrink-0">
-                    {conv.status === "active" ? "Attiva" : "Congelata"}
+                    {conv.status === "active" ? t("dashboard.active") : t("dashboard.freezed")}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -58,7 +60,7 @@ export default function AdminDashboard() {
                     onClick={() => navigate(`/conversazione/${conv.id}`)}
                   >
                     <Play className="h-3 w-3" />
-                    Effettua
+                    {t("dashboard.doIt")}
                   </Button>
                   <Button
                     variant="outline"
@@ -67,7 +69,7 @@ export default function AdminDashboard() {
                     onClick={() => navigate(`/modifica-conversazione/${conv.id}`)}
                   >
                     <Settings className="h-3 w-3" />
-                    Gestisci
+                    {t("dashboard.manage")}
                   </Button>
                 </div>
               </CardContent>

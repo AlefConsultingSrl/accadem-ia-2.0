@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Download } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useTranslation } from "react-i18next";
 import jsPDF from "jspdf";
 
 interface TranscriptEntry {
@@ -32,10 +33,14 @@ function parseTranscript(raw: any): TranscriptEntry[] {
 }
 
 export default function TranscriptModal({ open, onOpenChange, transcript, filename }: Props) {
+  const { t } = useTranslation();
   const entries = parseTranscript(transcript);
 
+  const userLabel = t("transcript.user");
+  const assistantLabel = t("transcript.assistant");
+
   const generateTxt = () => {
-    const lines = entries.map(e => `[${e.role === "user" ? "Utente" : "Assistente"}]\n${e.text}`).join("\n\n---\n\n");
+    const lines = entries.map(e => `[${e.role === "user" ? userLabel : assistantLabel}]\n${e.text}`).join("\n\n---\n\n");
     const blob = new Blob([lines], { type: "text/plain;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -57,7 +62,7 @@ export default function TranscriptModal({ open, onOpenChange, transcript, filena
     y += 12;
 
     for (const entry of entries) {
-      const label = entry.role === "user" ? "Utente" : "Assistente";
+      const label = entry.role === "user" ? userLabel : assistantLabel;
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
@@ -94,13 +99,13 @@ export default function TranscriptModal({ open, onOpenChange, transcript, filena
           <div className="min-w-0 flex-1">
             <DialogTitle className="truncate">{filename}</DialogTitle>
             <DialogDescription className="sr-only">
-              Visualizzazione completa del transcript della conversazione con opzioni di esportazione.
+              {t("transcript.srDesc")}
             </DialogDescription>
           </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="gap-1 shrink-0">
-                <Download className="h-3 w-3" /> Scarica
+                <Download className="h-3 w-3" /> {t("common.download")}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent>
@@ -113,7 +118,7 @@ export default function TranscriptModal({ open, onOpenChange, transcript, filena
         <ScrollArea className="flex-1 min-h-0 pr-4">
           <div className="space-y-3 py-2">
             {entries.length === 0 ? (
-              <p className="text-muted-foreground text-center py-8">Transcript vuoto.</p>
+              <p className="text-muted-foreground text-center py-8">{t("transcript.empty")}</p>
             ) : (
               entries.map((entry, i) => (
                 <div key={i} className={`flex ${entry.role === "user" ? "justify-end" : "justify-start"}`}>

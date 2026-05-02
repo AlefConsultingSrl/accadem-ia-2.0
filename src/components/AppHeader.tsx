@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTranslation } from "react-i18next";
 import { LogOut, Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +23,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: () => void }) {
   const { pathname } = useLocation();
@@ -64,6 +66,7 @@ function MobileNavItem({ to, label, onClick }: { to: string; label: string; onCl
 export default function AppHeader() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const handleLogout = async () => {
@@ -79,7 +82,6 @@ export default function AppHeader() {
       <div className="container flex h-14 sm:h-16 items-center justify-between">
         {/* Left: Brand + Mobile hamburger */}
         <div className="flex items-center gap-2">
-          {/* Hamburger — mobile only */}
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon" className="md:hidden text-secondary-foreground min-h-[44px] min-w-[44px]">
@@ -94,17 +96,20 @@ export default function AppHeader() {
                 <p className="text-xs text-muted-foreground">
                   {profile?.nome} {profile?.cognome}
                 </p>
+                <div className="pt-2">
+                  <LanguageSwitcher />
+                </div>
               </SheetHeader>
               <nav className="flex flex-col gap-1">
-                <MobileNavItem to="/" label="Dashboard" onClick={closeMobile} />
+                <MobileNavItem to="/" label={t("nav.dashboard")} onClick={closeMobile} />
                 {isAdmin && (
                   <>
-                    <MobileNavItem to="/nuova-conversazione" label="Nuova conversazione" onClick={closeMobile} />
-                    <MobileNavItem to="/gestione" label="Gestione conversazioni" onClick={closeMobile} />
-                    <MobileNavItem to="/archivio" label="Archivio" onClick={closeMobile} />
+                    <MobileNavItem to="/nuova-conversazione" label={t("nav.newConversation")} onClick={closeMobile} />
+                    <MobileNavItem to="/gestione" label={t("nav.manage")} onClick={closeMobile} />
+                    <MobileNavItem to="/archivio" label={t("nav.archive")} onClick={closeMobile} />
                   </>
                 )}
-                <MobileNavItem to="/profilo" label="Profilo" onClick={closeMobile} />
+                <MobileNavItem to="/profilo" label={t("nav.profile")} onClick={closeMobile} />
               </nav>
             </SheetContent>
           </Sheet>
@@ -116,19 +121,22 @@ export default function AppHeader() {
 
         {/* Center: Navigation — desktop only */}
         <nav className="hidden md:flex items-center gap-6">
-          <NavItem to="/" label="Dashboard" />
+          <NavItem to="/" label={t("nav.dashboard")} />
           {isAdmin && (
             <>
-              <NavItem to="/nuova-conversazione" label="Nuova conversazione" />
-              <NavItem to="/gestione" label="Gestione conversazioni" />
-              <NavItem to="/archivio" label="Archivio" />
+              <NavItem to="/nuova-conversazione" label={t("nav.newConversation")} />
+              <NavItem to="/gestione" label={t("nav.manage")} />
+              <NavItem to="/archivio" label={t("nav.archive")} />
             </>
           )}
-          <NavItem to="/profilo" label="Profilo" />
+          <NavItem to="/profilo" label={t("nav.profile")} />
         </nav>
 
-        {/* Right: User info + logout */}
+        {/* Right: Lang switcher (desktop) + User info + logout */}
         <div className="flex items-center gap-2 sm:gap-4">
+          <div className="hidden md:block">
+            <LanguageSwitcher compact />
+          </div>
           <span className="hidden sm:inline text-sm text-secondary-foreground">
             {profile?.nome} {profile?.cognome}
           </span>
@@ -140,14 +148,14 @@ export default function AppHeader() {
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
-                <AlertDialogTitle>Sei sicuro di voler uscire?</AlertDialogTitle>
+                <AlertDialogTitle>{t("auth.logoutTitle")}</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Verrai disconnesso dalla piattaforma.
+                  {t("auth.logoutDesc")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>No</AlertDialogCancel>
-                <AlertDialogAction onClick={handleLogout}>Sì</AlertDialogAction>
+                <AlertDialogCancel>{t("common.no")}</AlertDialogCancel>
+                <AlertDialogAction onClick={handleLogout}>{t("common.yes")}</AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

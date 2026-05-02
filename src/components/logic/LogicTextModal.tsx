@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { useTranslation } from "react-i18next";
 
 interface LogicTextModalProps {
   open: boolean;
@@ -26,33 +27,32 @@ export default function LogicTextModal({
   onCancel,
   isEditing,
 }: LogicTextModalProps) {
+  const { t } = useTranslation();
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) onCancel(); }}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Modifica logica del ramo" : "Logica del collegamento"}</DialogTitle>
+          <DialogTitle>{isEditing ? t("logic.modalEdit") : t("logic.modalNew")}</DialogTitle>
           <DialogDescription>
-            {isEditing
-              ? "Modifica il testo o svuota il campo per eliminare il collegamento."
-              : "Spiega la logica di questo collegamento. Se chiudi senza testo, il ramo verrà eliminato."}
+            {isEditing ? t("logic.modalEditDesc") : t("logic.modalNewDesc")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label>Testo logica</Label>
+          <Label>{t("logic.logicText")}</Label>
           <textarea
             className="scala-textarea"
             value={text}
             onChange={(e) => onTextChange(e.target.value)}
-            placeholder="Descrivi la logica di questo collegamento..."
+            placeholder={t("logic.logicTextPlaceholder")}
             autoFocus
           />
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={onCancel}>
-            Annulla
+            {t("common.cancel")}
           </Button>
           <Button onClick={onConfirm}>
-            {isEditing ? "Salva" : "Conferma"}
+            {isEditing ? t("common.save") : t("common.confirm")}
           </Button>
         </DialogFooter>
       </DialogContent>
