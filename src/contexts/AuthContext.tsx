@@ -85,7 +85,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (existing) {
         setSession(existing);
         setUser(existing.user);
-        await fetchProfile(existing.user.id);
+        const existingProfile = await fetchProfile(existing.user.id);
+        if (!existingProfile) {
+          await supabase.auth.signOut();
+          const { data: retryData } = await supabase.auth.signInAnonymously();
+          if (retryData.session && retryData.user) {
+            setSession(retryData.session);
+            setUser(retryData.user);
+            await fetchProfile(retryData.user.id);
+          }
+        }
       } else {
         // Auto sign-in as anonymous guest
         const { data, error } = await supabase.auth.signInAnonymously();
