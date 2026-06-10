@@ -11,87 +11,45 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { useToast } from "@/hooks/use-toast";
 
 export default function Auth() {
-  const [isLogin, setIsLogin] = useState(true);
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const { toast } = useToast();
   const { t } = useTranslation();
 
   const [username, setUsername] = useState("");
-  const [nome, setNome] = useState("");
-  const [cognome, setCognome] = useState("");
   const [password, setPassword] = useState("");
-  const [passwordConfirm, setPasswordConfirm] = useState("");
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
     const email = `${username}@accademia.local`;
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-    if (error) {
+    if (error || !data.user) {
       toast({ title: t("common.error"), description: t("auth.errInvalid"), variant: "destructive" });
-    } else {
-      navigate("/");
-    }
-    setLoading(false);
-  };
-
-  const handleRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-
-    if (password !== passwordConfirm) {
-      toast({ title: t("common.error"), description: t("auth.errMismatch"), variant: "destructive" });
       setLoading(false);
       return;
     }
 
-    if (password.length < 12) {
-      toast({ title: t("common.error"), description: t("auth.errPwdShort"), variant: "destructive" });
-      setLoading(false);
-      return;
-    }
-
-    const { data: existingUser } = await supabase
+    // Verify the user is actually an admin; otherwise reject
+    const { data: profile } = await supabase
       .from("users")
-      .select("id")
-      .eq("username", username)
+      .select("role")
+      .eq("id", data.user.id)
       .maybeSingle();
 
-    if (existingUser) {
-      toast({ title: t("common.error"), description: t("auth.errUsernameTaken"), variant: "destructive" });
+    if (profile?.role !== "admin") {
+      await supabase.auth.signOut();
+      toast({
+        title: t("common.error"),
+        description: t("auth.errAdminOnly"),
+        variant: "destructive",
+      });
       setLoading(false);
       return;
     }
 
-    const email = `${username}@accademia.local`;
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-    });
-
-    if (authError || !authData.user) {
-      toast({ title: t("common.error"), description: authError?.message || t("auth.errRegister"), variant: "destructive" });
-      setLoading(false);
-      return;
-    }
-
-    const { error: profileError } = await supabase.from("users").insert({
-      id: authData.user.id,
-      username,
-      nome,
-      cognome,
-    });
-
-    if (profileError) {
-      toast({ title: t("common.error"), description: t("auth.errProfile"), variant: "destructive" });
-      setLoading(false);
-      return;
-    }
-
-    toast({ title: t("auth.regSuccess"), description: t("auth.regSuccessDesc") });
     navigate("/");
     setLoading(false);
   };
@@ -107,15 +65,11 @@ export default function Auth() {
           <p className="text-sm text-muted-foreground italic font-display">
             {t("brand.payoff")}
           </p>
-          <CardTitle className="text-xl pt-4">
-            {isLogin ? t("auth.login") : t("auth.register")}
-          </CardTitle>
-          <CardDescription>
-            {isLogin ? t("auth.loginDesc") : t("auth.registerDesc")}
-          </CardDescription>
+          <CardTitle className="text-xl pt-4">{t("auth.adminLogin")}</CardTitle>
+          <CardDescription>{t("auth.adminLoginDesc")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={isLogin ? handleLogin : handleRegister} className="space-y-4">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="username">{t("auth.username")}</Label>
               <Input
@@ -129,33 +83,6 @@ export default function Auth() {
               />
             </div>
 
-            {!isLogin && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label htmlFor="nome">{t("auth.nome")}</Label>
-                  <Input
-                    id="nome"
-                    value={nome}
-                    onChange={(e) => setNome(e.target.value)}
-                    required
-                    placeholder={t("auth.nomePlaceholder")}
-                    className="min-h-[44px]"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="cognome">{t("auth.cognome")}</Label>
-                  <Input
-                    id="cognome"
-                    value={cognome}
-                    onChange={(e) => setCognome(e.target.value)}
-                    required
-                    placeholder={t("auth.cognomePlaceholder")}
-                    className="min-h-[44px]"
-                  />
-                </div>
-              </div>
-            )}
-
             <div className="space-y-2">
               <Label htmlFor="password">{t("auth.password")}</Label>
               <Input
@@ -164,42 +91,25 @@ export default function Auth() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                placeholder={isLogin ? t("auth.passwordPlaceholder") : t("auth.passwordRegPlaceholder")}
-                autoComplete={isLogin ? "current-password" : "new-password"}
+                placeholder={t("auth.passwordPlaceholder")}
+                autoComplete="current-password"
                 className="min-h-[44px]"
               />
             </div>
 
-            {!isLogin && (
-              <div className="space-y-2">
-                <Label htmlFor="passwordConfirm">{t("auth.passwordConfirm")}</Label>
-                <Input
-                  id="passwordConfirm"
-                  type="password"
-                  value={passwordConfirm}
-                  onChange={(e) => setPasswordConfirm(e.target.value)}
-                  required
-                  placeholder={t("auth.passwordConfirmPlaceholder")}
-                  autoComplete="new-password"
-                  className="min-h-[44px]"
-                />
-              </div>
-            )}
-
             <Button type="submit" className="w-full min-h-[44px]" disabled={loading}>
-              {loading ? t("auth.loadingBtn") : isLogin ? t("auth.login") : t("auth.register")}
+              {loading ? t("auth.loadingBtn") : t("auth.login")}
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full"
+              onClick={() => navigate("/")}
+            >
+              {t("auth.backToSite")}
             </Button>
           </form>
-
-          <div className="mt-4 text-center">
-            <button
-              type="button"
-              onClick={() => setIsLogin(!isLogin)}
-              className="text-sm text-primary hover:underline py-2"
-            >
-              {isLogin ? t("auth.toRegister") : t("auth.toLogin")}
-            </button>
-          </div>
         </CardContent>
       </Card>
 

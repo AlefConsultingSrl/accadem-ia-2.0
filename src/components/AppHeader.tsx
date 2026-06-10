@@ -71,11 +71,15 @@ export default function AppHeader() {
 
   const handleLogout = async () => {
     await signOut();
-    navigate("/auth");
+    navigate("/");
   };
 
   const closeMobile = () => setMobileOpen(false);
   const isAdmin = profile?.role === "admin";
+  const isGuest = !!profile?.is_guest;
+  const displayName = isGuest
+    ? `${t("auth.guest")} · ${profile?.username ?? ""}`
+    : `${profile?.nome ?? ""} ${profile?.cognome ?? ""}`;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-secondary">
@@ -94,7 +98,7 @@ export default function AppHeader() {
                   Accadem-IA
                 </SheetTitle>
                 <p className="text-xs text-muted-foreground">
-                  {profile?.nome} {profile?.cognome}
+                  {displayName}
                 </p>
                 <div className="pt-2">
                   <LanguageSwitcher />
@@ -138,27 +142,29 @@ export default function AppHeader() {
             <LanguageSwitcher compact />
           </div>
           <span className="hidden sm:inline text-sm text-secondary-foreground">
-            {profile?.nome} {profile?.cognome}
+            {displayName}
           </span>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-secondary-foreground hover:text-primary min-h-[44px] min-w-[44px]">
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("auth.logoutTitle")}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t("auth.logoutDesc")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("common.no")}</AlertDialogCancel>
-                <AlertDialogAction onClick={handleLogout}>{t("common.yes")}</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {!isGuest && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-secondary-foreground hover:text-primary min-h-[44px] min-w-[44px]">
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("auth.logoutTitle")}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {t("auth.logoutDesc")}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("common.no")}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleLogout}>{t("common.yes")}</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
     </header>

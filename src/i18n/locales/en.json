@@ -53,7 +53,12 @@
     "regSuccess": "Registration complete",
     "regSuccessDesc": "Welcome to Accadem-IA!",
     "logoutTitle": "Are you sure you want to sign out?",
-    "logoutDesc": "You will be disconnected from the platform."
+    "logoutDesc": "You will be disconnected from the platform.",
+    "adminLogin": "Administrator sign in",
+    "adminLoginDesc": "Enter your administrator credentials",
+    "errAdminOnly": "Access reserved for administrators.",
+    "backToSite": "Back to site",
+    "guest": "Guest"
   },
   "nav": {
     "dashboard": "Dashboard",

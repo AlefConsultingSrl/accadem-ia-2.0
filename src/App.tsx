@@ -24,6 +24,10 @@ const queryClient = new QueryClient();
 
 const router = createBrowserRouter([
   {
+    path: "/admin",
+    element: <Auth />,
+  },
+  {
     path: "/auth",
     element: <Auth />,
   },

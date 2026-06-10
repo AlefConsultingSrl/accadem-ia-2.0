@@ -53,7 +53,12 @@
     "regSuccess": "Registrazione completata",
     "regSuccessDesc": "Benvenuto in Accadem-IA!",
     "logoutTitle": "Sei sicuro di voler uscire?",
-    "logoutDesc": "Verrai disconnesso dalla piattaforma."
+    "logoutDesc": "Verrai disconnesso dalla piattaforma.",
+    "adminLogin": "Accesso amministratore",
+    "adminLoginDesc": "Inserisci le credenziali di amministratore",
+    "errAdminOnly": "Accesso riservato agli amministratori.",
+    "backToSite": "Torna al sito",
+    "guest": "Ospite"
   },
   "nav": {
     "dashboard": "Dashboard",

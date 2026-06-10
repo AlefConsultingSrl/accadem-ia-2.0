@@ -204,6 +204,8 @@ export type Database = {
           cognome: string
           created_at: string | null
           id: string
+          ip_hash: string | null
+          is_guest: boolean
           nome: string
           role: Database["public"]["Enums"]["user_role"]
           username: string
@@ -212,6 +214,8 @@ export type Database = {
           cognome: string
           created_at?: string | null
           id: string
+          ip_hash?: string | null
+          is_guest?: boolean
           nome: string
           role?: Database["public"]["Enums"]["user_role"]
           username: string
@@ -220,6 +224,8 @@ export type Database = {
           cognome?: string
           created_at?: string | null
           id?: string
+          ip_hash?: string | null
+          is_guest?: boolean
           nome?: string
           role?: Database["public"]["Enums"]["user_role"]
           username?: string
