@@ -142,27 +142,29 @@ export default function AppHeader() {
             <LanguageSwitcher compact />
           </div>
           <span className="hidden sm:inline text-sm text-secondary-foreground">
-            {profile?.nome} {profile?.cognome}
+            {displayName}
           </span>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="text-secondary-foreground hover:text-primary min-h-[44px] min-w-[44px]">
-                <LogOut className="h-4 w-4" />
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t("auth.logoutTitle")}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t("auth.logoutDesc")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t("common.no")}</AlertDialogCancel>
-                <AlertDialogAction onClick={handleLogout}>{t("common.yes")}</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
+          {!isGuest && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="icon" className="text-secondary-foreground hover:text-primary min-h-[44px] min-w-[44px]">
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t("auth.logoutTitle")}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {t("auth.logoutDesc")}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t("common.no")}</AlertDialogCancel>
+                  <AlertDialogAction onClick={handleLogout}>{t("common.yes")}</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </div>
     </header>
