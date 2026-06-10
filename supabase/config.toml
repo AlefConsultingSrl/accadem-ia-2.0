@@ -1,1 +1,4 @@
 project_id = "jvvijsmimclqzcptwdta"
+
+[functions.register-guest]
+verify_jwt = false
