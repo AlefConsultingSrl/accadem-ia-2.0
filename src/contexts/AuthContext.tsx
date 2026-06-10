@@ -15,6 +15,22 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+async function registerGuest(): Promise<UserProfile | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke("register-guest", {
+      body: {},
+    });
+    if (error) {
+      console.error("register-guest error", error);
+      return null;
+    }
+    return (data as { profile: UserProfile })?.profile ?? null;
+  } catch (e) {
+    console.error("register-guest invoke failed", e);
+    return null;
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -26,33 +42,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .from("users")
       .select("*")
       .eq("id", userId)
-      .single();
-    setProfile(data);
+      .maybeSingle();
+    if (data) {
+      setProfile(data);
+      return data;
+    }
+    // No profile yet → likely an anonymous session needing guest registration
+    const created = await registerGuest();
+    if (created) setProfile(created);
+    return created;
   };
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          // Use setTimeout to avoid potential deadlock with Supabase client
-          setTimeout(() => fetchProfile(session.user.id), 0);
+      (_event, newSession) => {
+        setSession(newSession);
+        setUser(newSession?.user ?? null);
+        if (newSession?.user) {
+          setTimeout(() => fetchProfile(newSession.user.id), 0);
         } else {
           setProfile(null);
         }
-        setLoading(false);
       }
     );
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
+    (async () => {
+      const { data: { session: existing } } = await supabase.auth.getSession();
+      if (existing) {
+        setSession(existing);
+        setUser(existing.user);
+        await fetchProfile(existing.user.id);
+      } else {
+        // Auto sign-in as anonymous guest
+        const { data, error } = await supabase.auth.signInAnonymously();
+        if (error) {
+          console.error("Anonymous sign-in failed", error);
+        } else if (data.session) {
+          setSession(data.session);
+          setUser(data.user);
+          await fetchProfile(data.user!.id);
+        }
       }
       setLoading(false);
-    });
+    })();
 
     return () => subscription.unsubscribe();
   }, []);
@@ -60,6 +92,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = async () => {
     await supabase.auth.signOut();
     setProfile(null);
+    // Immediately re-create anonymous session so site remains usable
+    const { data } = await supabase.auth.signInAnonymously();
+    if (data?.session) {
+      setSession(data.session);
+      setUser(data.user);
+      await fetchProfile(data.user!.id);
+    }
   };
 
   return (
