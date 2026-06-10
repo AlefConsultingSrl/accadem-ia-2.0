@@ -79,23 +79,43 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Create new guest profile
-    const username = `guest-${shortHash}-${user.id.slice(0, 4)}`;
+    // Create/update the guest profile idempotently. The username includes the
+    // auth user id so two visitors behind the same IP cannot collide.
+    const userSuffix = user.id.replaceAll("-", "").slice(0, 12);
+    const username = `guest-${shortHash}-${userSuffix}`;
+    const guestProfile = {
+      id: user.id,
+      username,
+      nome: "Ospite",
+      cognome: shortHash,
+      role: "guest",
+      is_guest: true,
+      ip_hash: ipHash,
+    };
+
     const { data: created, error: insertErr } = await admin
       .from("users")
-      .insert({
-        id: user.id,
-        username,
-        nome: "Ospite",
-        cognome: shortHash,
-        role: "guest",
-        is_guest: true,
-        ip_hash: ipHash,
-      })
+      .upsert(guestProfile, { onConflict: "id" })
       .select()
       .single();
 
     if (insertErr) {
+      if (insertErr.code === "23505") {
+        const fallbackUsername = `guest-${shortHash}-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
+        const { data: fallback, error: fallbackErr } = await admin
+          .from("users")
+          .upsert({ ...guestProfile, username: fallbackUsername }, { onConflict: "id" })
+          .select()
+          .single();
+
+        if (!fallbackErr) {
+          return new Response(
+            JSON.stringify({ profile: fallback }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
+      }
+
       return new Response(
         JSON.stringify({ error: insertErr.message }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },

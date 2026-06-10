@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { User, Session } from "@supabase/supabase-js";
 import type { Tables } from "@/integrations/supabase/types";
@@ -36,21 +36,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const profileFetchRef = useRef<{ userId: string; promise: Promise<UserProfile | null> } | null>(null);
 
   const fetchProfile = async (userId: string) => {
-    const { data } = await supabase
-      .from("users")
-      .select("*")
-      .eq("id", userId)
-      .maybeSingle();
-    if (data) {
-      setProfile(data);
-      return data;
+    if (profileFetchRef.current?.userId === userId) {
+      return profileFetchRef.current.promise;
     }
-    // No profile yet → likely an anonymous session needing guest registration
-    const created = await registerGuest();
-    if (created) setProfile(created);
-    return created;
+
+    const promise = (async () => {
+      const { data } = await supabase
+        .from("users")
+        .select("*")
+        .eq("id", userId)
+        .maybeSingle();
+      if (data) {
+        setProfile(data);
+        return data;
+      }
+      // No profile yet → likely an anonymous session needing guest registration
+      const created = await registerGuest();
+      if (created) setProfile(created);
+      return created;
+    })().finally(() => {
+      if (profileFetchRef.current?.userId === userId) {
+        profileFetchRef.current = null;
+      }
+    });
+
+    profileFetchRef.current = { userId, promise };
+    return promise;
   };
 
   useEffect(() => {
@@ -71,7 +85,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (existing) {
         setSession(existing);
         setUser(existing.user);
-        await fetchProfile(existing.user.id);
+        const existingProfile = await fetchProfile(existing.user.id);
+        if (!existingProfile) {
+          await supabase.auth.signOut();
+          const { data: retryData } = await supabase.auth.signInAnonymously();
+          if (retryData.session && retryData.user) {
+            setSession(retryData.session);
+            setUser(retryData.user);
+            await fetchProfile(retryData.user.id);
+          }
+        }
       } else {
         // Auto sign-in as anonymous guest
         const { data, error } = await supabase.auth.signInAnonymously();
@@ -80,7 +103,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (data.session) {
           setSession(data.session);
           setUser(data.user);
-          await fetchProfile(data.user!.id);
+          const guestProfile = await fetchProfile(data.user!.id);
+          if (!guestProfile) {
+            await supabase.auth.signOut();
+            const { data: retryData } = await supabase.auth.signInAnonymously();
+            if (retryData.session && retryData.user) {
+              setSession(retryData.session);
+              setUser(retryData.user);
+              await fetchProfile(retryData.user.id);
+            }
+          }
         }
       }
       setLoading(false);
