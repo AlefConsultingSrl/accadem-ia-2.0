@@ -71,11 +71,15 @@ export default function AppHeader() {
 
   const handleLogout = async () => {
     await signOut();
-    navigate("/auth");
+    navigate("/");
   };
 
   const closeMobile = () => setMobileOpen(false);
   const isAdmin = profile?.role === "admin";
+  const isGuest = !!profile?.is_guest;
+  const displayName = isGuest
+    ? `${t("auth.guest")} · ${profile?.username ?? ""}`
+    : `${profile?.nome ?? ""} ${profile?.cognome ?? ""}`;
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-secondary">
