@@ -135,7 +135,9 @@ export default function AppHeader() {
               <NavItem to="/archivio" label={t("nav.archive")} />
             </>
           )}
-          <NavItem to="/profilo" label={t("nav.profile")} />
+          {!isGuest && (
+            <NavItem to="/profilo" label={t("nav.profile")} />
+          )}
         </nav>
 
         {/* Right: Lang switcher (desktop) + User info + logout */}
