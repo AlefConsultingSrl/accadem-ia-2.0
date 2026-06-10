@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
     }
 
     // Create new guest profile
-    const username = `guest-${shortHash}`;
+    const username = `guest-${shortHash}-${user.id.slice(0, 4)}`;
     const { data: created, error: insertErr } = await admin
       .from("users")
       .insert({
