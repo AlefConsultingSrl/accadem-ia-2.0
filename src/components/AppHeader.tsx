@@ -98,7 +98,7 @@ export default function AppHeader() {
                   Accadem-IA
                 </SheetTitle>
                 <p className="text-xs text-muted-foreground">
-                  {profile?.nome} {profile?.cognome}
+                  {displayName}
                 </p>
                 <div className="pt-2">
                   <LanguageSwitcher />
