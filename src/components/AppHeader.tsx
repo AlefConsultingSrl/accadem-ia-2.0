@@ -113,7 +113,9 @@ export default function AppHeader() {
                     <MobileNavItem to="/archivio" label={t("nav.archive")} onClick={closeMobile} />
                   </>
                 )}
-                <MobileNavItem to="/profilo" label={t("nav.profile")} onClick={closeMobile} />
+                {!isGuest && (
+                  <MobileNavItem to="/profilo" label={t("nav.profile")} onClick={closeMobile} />
+                )}
               </nav>
             </SheetContent>
           </Sheet>
