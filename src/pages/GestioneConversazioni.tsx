@@ -2,13 +2,14 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Edit, Trash2, Snowflake, Zap } from "lucide-react";
+import { Edit, Trash2, Snowflake, Zap, Copy } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import type { Tables } from "@/integrations/supabase/types";
 
@@ -18,6 +19,8 @@ export default function GestioneConversazioni() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const { profile } = useAuth();
+  const isSuperAdmin = profile?.role === "super_admin";
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [filterNome, setFilterNome] = useState("");
@@ -34,10 +37,11 @@ export default function GestioneConversazioni() {
 
   const loadData = async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("conversations")
-      .select("*")
-      .order("nome");
+    let query = supabase.from("conversations").select("*").order("nome");
+    if (!isSuperAdmin && profile?.id) {
+      query = query.eq("created_by", profile.id);
+    }
+    const { data, error } = await query;
     if (error) {
       toast({ title: t("common.error"), description: error.message, variant: "destructive" });
     } else {
@@ -46,7 +50,7 @@ export default function GestioneConversazioni() {
     setLoading(false);
   };
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => { if (profile) loadData(); /* eslint-disable-next-line */ }, [profile?.id, isSuperAdmin]);
 
   const filtered = useMemo(() => {
     if (!filterNome) return conversations;
@@ -112,6 +116,17 @@ export default function GestioneConversazioni() {
                   <Badge variant={conv.status === "active" ? "default" : "secondary"} className="shrink-0">
                     {conv.status === "active" ? t("dashboard.active") : t("dashboard.freezed")}
                   </Badge>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try { await navigator.clipboard.writeText(conv.access_code); toast({ title: t("common.success"), description: t("dashboard.codeCopied") }); } catch {}
+                    }}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded border border-border bg-muted/40 hover:bg-muted text-xs font-mono tracking-widest"
+                    title={t("dashboard.copyCode")}
+                  >
+                    {conv.access_code}
+                    <Copy className="h-3 w-3" />
+                  </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Button variant="outline" size="sm" className="gap-1 min-h-[44px] sm:min-h-0" onClick={() => handleEdit(conv)}>
