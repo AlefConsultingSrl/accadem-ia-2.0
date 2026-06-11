@@ -102,7 +102,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
-          access_code: string
+          access_code?: string
           created_at?: string | null
           created_by?: string | null
           id?: string
