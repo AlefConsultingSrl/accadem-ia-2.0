@@ -65,7 +65,8 @@
     "newConversation": "New conversation",
     "manage": "Manage conversations",
     "archive": "Archive",
-    "profile": "Profile"
+    "profile": "Profile",
+    "users": "Users"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -75,7 +76,31 @@
     "active": "Active",
     "freezed": "Frozen",
     "doIt": "Start",
-    "manage": "Manage"
+    "manage": "Manage",
+    "copyCode": "Copy code",
+    "codeCopied": "Code copied to clipboard."
+  },
+  "guestDash": {
+    "codeLabel": "Enter the conversation code",
+    "codePlaceholder": "e.g. AB12CD",
+    "codeHint": "Need a code? Ask whoever created the conversation.",
+    "unlock": "Unlock",
+    "errInvalidCode": "Invalid code.",
+    "errInactive": "This conversation is currently unavailable.",
+    "unlockedDesc": "Conversation \"{{name}}\" unlocked.",
+    "yourConversations": "Your unlocked conversations",
+    "remove": "Remove from list"
+  },
+  "usersAdmin": {
+    "title": "User management",
+    "search": "Search user",
+    "searchPlaceholder": "Filter by first name, last name or username...",
+    "none": "No user found.",
+    "roleSuperAdmin": "Super admin",
+    "roleSubAdmin": "Sub admin",
+    "roleGuest": "User",
+    "roleUpdated": "Role updated.",
+    "cannotChangeSelf": "You cannot change your own role."
   },
   "newConv": {
     "title": "Topic setup",

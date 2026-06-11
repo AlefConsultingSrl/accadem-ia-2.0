@@ -65,7 +65,8 @@
     "newConversation": "Nuova conversazione",
     "manage": "Gestione conversazioni",
     "archive": "Archivio",
-    "profile": "Profilo"
+    "profile": "Profilo",
+    "users": "Utenti"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -75,7 +76,31 @@
     "active": "Attiva",
     "freezed": "Congelata",
     "doIt": "Effettua",
-    "manage": "Gestisci"
+    "manage": "Gestisci",
+    "copyCode": "Copia codice",
+    "codeCopied": "Codice copiato negli appunti."
+  },
+  "guestDash": {
+    "codeLabel": "Inserisci il codice della conversazione",
+    "codePlaceholder": "Es. AB12CD",
+    "codeHint": "Hai bisogno di un codice? Chiedilo a chi ha creato la conversazione.",
+    "unlock": "Sblocca",
+    "errInvalidCode": "Codice non valido.",
+    "errInactive": "La conversazione non è attualmente disponibile.",
+    "unlockedDesc": "Conversazione \"{{name}}\" sbloccata.",
+    "yourConversations": "Le tue conversazioni sbloccate",
+    "remove": "Rimuovi dalla lista"
+  },
+  "usersAdmin": {
+    "title": "Gestione utenti",
+    "search": "Cerca utente",
+    "searchPlaceholder": "Filtra per nome, cognome o username...",
+    "none": "Nessun utente trovato.",
+    "roleSuperAdmin": "Super admin",
+    "roleSubAdmin": "Sotto admin",
+    "roleGuest": "Utente",
+    "roleUpdated": "Ruolo aggiornato.",
+    "cannotChangeSelf": "Non puoi modificare il tuo ruolo."
   },
   "newConv": {
     "title": "Setup temi",
