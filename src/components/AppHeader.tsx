@@ -75,7 +75,8 @@ export default function AppHeader() {
   };
 
   const closeMobile = () => setMobileOpen(false);
-  const isAdmin = profile?.role === "admin";
+  const isSuperAdmin = profile?.role === "super_admin";
+  const isAdmin = isSuperAdmin || profile?.role === "sub_admin";
   const isGuest = !!profile?.is_guest;
   const displayName = isGuest
     ? `${t("auth.guest")} · ${profile?.username ?? ""}`

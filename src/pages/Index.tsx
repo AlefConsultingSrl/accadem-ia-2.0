@@ -7,7 +7,8 @@ const Index = () => {
 
   if (!profile) return null;
 
-  return profile.role === "admin" ? <AdminDashboard /> : <GuestDashboard />;
+  const isAdmin = profile.role === "super_admin" || profile.role === "sub_admin";
+  return isAdmin ? <AdminDashboard /> : <GuestDashboard />;
 };
 
 export default Index;
