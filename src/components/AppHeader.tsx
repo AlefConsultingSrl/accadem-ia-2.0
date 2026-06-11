@@ -75,7 +75,8 @@ export default function AppHeader() {
   };
 
   const closeMobile = () => setMobileOpen(false);
-  const isAdmin = profile?.role === "admin";
+  const isSuperAdmin = profile?.role === "super_admin";
+  const isAdmin = isSuperAdmin || profile?.role === "sub_admin";
   const isGuest = !!profile?.is_guest;
   const displayName = isGuest
     ? `${t("auth.guest")} · ${profile?.username ?? ""}`
@@ -113,6 +114,9 @@ export default function AppHeader() {
                     <MobileNavItem to="/archivio" label={t("nav.archive")} onClick={closeMobile} />
                   </>
                 )}
+                {isSuperAdmin && (
+                  <MobileNavItem to="/utenti" label={t("nav.users")} onClick={closeMobile} />
+                )}
                 {!isGuest && (
                   <MobileNavItem to="/profilo" label={t("nav.profile")} onClick={closeMobile} />
                 )}
@@ -134,6 +138,9 @@ export default function AppHeader() {
               <NavItem to="/gestione" label={t("nav.manage")} />
               <NavItem to="/archivio" label={t("nav.archive")} />
             </>
+          )}
+          {isSuperAdmin && (
+            <NavItem to="/utenti" label={t("nav.users")} />
           )}
           {!isGuest && (
             <NavItem to="/profilo" label={t("nav.profile")} />

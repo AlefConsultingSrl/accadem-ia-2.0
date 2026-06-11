@@ -182,7 +182,7 @@ export default function NuovaConversazione() {
         }
       }
 
-      toast({ title: t("common.success"), description: t("newConv.createSuccess") });
+      toast({ title: t("common.success"), description: `${t("newConv.createSuccess")} ${t("newConv.accessCodeLabel")}: ${conv.access_code}` });
       navigate(`/logica/${conv.id}`);
     } catch (error: any) {
       toast({ title: t("common.error"), description: error?.message || t("newConv.errSave"), variant: "destructive" });

@@ -39,7 +39,7 @@ export default function Auth() {
       .eq("id", data.user.id)
       .maybeSingle();
 
-    if (profile?.role !== "admin") {
+    if (profile?.role !== "super_admin" && profile?.role !== "sub_admin") {
       await supabase.auth.signOut();
       toast({
         title: t("common.error"),
