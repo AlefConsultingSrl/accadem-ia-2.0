@@ -93,27 +93,41 @@ export type Database = {
       }
       conversations: {
         Row: {
+          access_code: string
           created_at: string | null
+          created_by: string | null
           id: string
           nome: string
           status: Database["public"]["Enums"]["conversation_status"]
           updated_at: string | null
         }
         Insert: {
+          access_code: string
           created_at?: string | null
+          created_by?: string | null
           id?: string
           nome: string
           status?: Database["public"]["Enums"]["conversation_status"]
           updated_at?: string | null
         }
         Update: {
+          access_code?: string
           created_at?: string | null
+          created_by?: string | null
           id?: string
           nome?: string
           status?: Database["public"]["Enums"]["conversation_status"]
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "conversations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       logical_connections: {
         Row: {
@@ -237,11 +251,24 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_manage_conversation: {
+        Args: { _conversation_id: string; _user_id: string }
+        Returns: boolean
+      }
+      generate_access_code: { Args: never; Returns: string }
       is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      set_user_role: {
+        Args: {
+          _new_role: Database["public"]["Enums"]["user_role"]
+          _target_user_id: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       conversation_status: "active" | "freezed"
-      user_role: "admin" | "guest"
+      user_role: "super_admin" | "guest" | "sub_admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -370,7 +397,7 @@ export const Constants = {
   public: {
     Enums: {
       conversation_status: ["active", "freezed"],
-      user_role: ["admin", "guest"],
+      user_role: ["super_admin", "guest", "sub_admin"],
     },
   },
 } as const
