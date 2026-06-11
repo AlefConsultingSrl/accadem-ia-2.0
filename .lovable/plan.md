@@ -1,69 +1,67 @@
-
-# Piano: Accesso guest automatico e login admin riservato a `/admin`
-
 ## Obiettivo
-- Chi apre il sito non vede più alcuna schermata di login.
-- Ogni visitatore è automaticamente un utente **guest** identificato dal proprio IP.
-- La schermata di login resta disponibile **solo** su `/admin` (per accedere come amministratore).
-- Rimuovere completamente la possibilità di registrare un nuovo account.
 
-## Punti che richiedono una tua decisione prima di procedere
+Introdurre due livelli di amministrazione, una gestione utenti riservata ai super admin, e un sistema di accesso alle conversazioni tramite codice univoco per gli ospiti.
 
-Prima di implementare devo chiarire 3 cose che hanno un impatto importante sul comportamento dell'app — perché toccano per forza il backend (non è possibile fare tutto solo lato UI, dato che oggi le tabelle richiedono un utente autenticato tramite RLS).
+## 1. Ruoli utente
 
-### 1. Come identifichiamo davvero il "guest"
-L'IP del visitatore **non è accessibile lato browser** (JavaScript non può leggerlo). Per ottenerlo serve una Edge Function che lo legga dagli header della richiesta. Inoltre l'IP **non è un identificativo affidabile**:
-- più persone dietro la stessa rete (uffici, scuole, Wi-Fi pubblico, operatori mobili con NAT) condividono lo stesso IP → verrebbero viste come lo stesso utente;
-- lo stesso utente che cambia rete (casa → 4G → ufficio) verrebbe visto come 3 utenti diversi.
+Aggiungere un nuovo valore all'enum `user_role`:
 
-Proposta tecnica consigliata:
-- Creo una **sessione anonima automatica** (sign-in anonimo lato auth) al primo caricamento, così l'utente ha comunque un `auth.uid()` valido e l'RLS continua a funzionare senza riscrivere le policy.
-- Una Edge Function `register-guest` legge l'IP reale dall'header, lo hasha (SHA-256) e lo salva sul profilo `users` come `ip_hash` + lo usa per generare uno `username` deterministico tipo `guest-<8charhash>`.
-- Se un nuovo visitatore arriva con un IP già visto → riusa lo stesso profilo guest (collega la nuova sessione anonima al profilo esistente). Così l'IP funziona davvero come "ID utente" come hai chiesto.
+- `super_admin` — corrisponde agli admin attuali (pieni poteri, tutte le conversazioni e tutti i transcript).
+- `sub_admin` — stessi diritti operativi di un super admin (crea/modifica conversazioni, vede transcript), ma **limitato alle sole conversazioni che ha creato** e ai relativi `completed_conversations`.
+- `guest` — invariato.
 
-### 2. Cosa succede se due persone condividono l'IP
-Con la logica sopra **vedrebbero lo stesso archivio di conversazioni completate**. Va bene? Alternativa: ID = IP + fingerprint browser, così sono separati ma cambiando browser/dispositivo cambia anche l'identità.
+Migrazione: rinominare i record `admin` esistenti in `super_admin`. Aggiungere alla tabella `conversations` la colonna `created_by uuid` (FK → `users.id`) per tracciare l'autore.
 
-### 3. Rotta admin
-- `/admin` → mostra il form di login attuale (senza il toggle "registrati").
-- Login riuscito ma utente **non admin** → logout immediato + messaggio "Accesso riservato".
-- L'header non mostra più "Registrati" da nessuna parte.
+Funzioni helper (security definer):
+- `is_super_admin(_user_id)` 
+- `is_admin_any(_user_id)` (vero per super o sub)
 
-## Modifiche previste (una sola implementazione, niente step intermedi)
+Le policy RLS attuali basate su `is_admin()` vanno aggiornate:
+- `conversations`: super admin → ALL; sub admin → ALL solo se `created_by = auth.uid()`; guest → SELECT solo della conversazione corrente sbloccata (vedi punto 4, gestita lato app — la SELECT resta aperta agli authenticated come oggi perché il codice è il gate UI).
+- `areas`, `questions`, `logical_connections`: super admin ALL; sub admin ALL solo sulle entità appartenenti a conversazioni `created_by = auth.uid()`.
+- `completed_conversations`: super admin tutto; sub admin SELECT solo dove `conversation_id` appartiene a una sua conversazione; guest invariato.
+- `users`: solo i super admin possono UPDATE del `role` di altri utenti (policy dedicata + funzione `set_user_role` security definer per cambiare ruolo in sicurezza).
 
-### Backend (minimo indispensabile)
-1. **Migrazione DB**:
-   - Aggiungo colonna `ip_hash text` (nullable, unique) e `is_guest boolean default false` su `public.users`.
-   - Aggiorno la policy di INSERT su `users` per permettere l'auto-creazione del profilo guest da parte di un utente anonimo autenticato.
-2. **Edge Function `register-guest`** (pubblica, no JWT richiesto):
-   - Legge IP da `x-forwarded-for`.
-   - Hasha l'IP.
-   - Se esiste già un `users.ip_hash` uguale → restituisce quel profilo (l'utente anonimo corrente verrà "agganciato" aggiornando `users.id` alla nuova sessione anonima — oppure manteniamo un mapping). **Dimmi se preferisci una sessione anonima nuova ogni volta o riuso effettivo del profilo.**
-   - Altrimenti crea il profilo guest con `role='guest'`, `username='guest-<hash8>'`, `nome='Ospite'`, `cognome='<hash8>'`.
-3. **Auth settings**: abilito sign-in anonimo (oggi disabilitato per policy di progetto — serve la tua conferma esplicita, perché va contro la regola di default "no anonymous sign-ups").
+## 2. Codice conversazione
 
-### Frontend
-1. `AuthContext`: al mount, se non c'è sessione → `signInAnonymously()` + chiamata a `register-guest`.
-2. `ProtectedRoute`: non reindirizza più a `/auth`; aspetta solo che la sessione (anche anonima) sia pronta.
-3. Nuova rotta `/admin` → mostra `Auth.tsx`.
-4. `Auth.tsx`: rimosso completamente il toggle/registrazione e tutti i campi `nome/cognome/passwordConfirm`. Solo username + password.
-5. Dopo login su `/admin`: se `profile.role !== 'admin'` → signOut + toast "Accesso riservato agli amministratori".
-6. Rimuovo la vecchia rotta `/auth` (o la faccio redirect a `/admin`).
-7. `AppHeader`: per i guest mostra "Ospite (guest-xxxx)" invece di nome/cognome; nasconde il pulsante logout (non ha senso per un anonimo).
+Aggiungere a `conversations` la colonna `access_code text unique not null` generata a creazione (es. 6 caratteri alfanumerici maiuscoli). 
 
-### File toccati (stima)
-- `supabase/functions/register-guest/index.ts` (nuovo)
-- 1 migrazione SQL
-- `src/App.tsx` (rotte)
-- `src/contexts/AuthContext.tsx` (anonymous sign-in + register-guest)
-- `src/components/ProtectedRoute.tsx`
-- `src/pages/Auth.tsx` (rimozione registrazione + check admin)
-- `src/components/AppHeader.tsx` (etichetta guest, no logout per anonimi)
+- Visibile/modificabile solo da chi può gestire la conversazione (super admin sempre, sub admin se proprio).
+- Mostrato nella pagina di gestione conversazione (`ModificaConversazione`) con pulsante "copia".
 
----
+## 3. Dashboard ospite
 
-## Mi servono le tue risposte prima di procedere
+Riscrivere `GuestDashboard`:
 
-1. **Confermi che possiamo modificare il backend** (migrazione DB + nuova Edge Function + abilitazione sign-in anonimo)? Non è tecnicamente possibile fare ciò che chiedi restando solo sul frontend.
-2. **Due visitatori con lo stesso IP = stesso utente**, oppure preferisci IP + fingerprint browser?
-3. **`/auth` esistente**: lo elimino o lo lascio come alias di `/admin`?
+- Stato vuoto: campo input "Inserisci il codice della conversazione" + pulsante "Sblocca".
+- Alla submit: query `conversations` per `access_code = codice` (case-insensitive). Se trovata e `status='active'`, salvare l'id in `sessionStorage` (`unlockedConversations: string[]`) e mostrare la card della conversazione con bottone "Inizia".
+- Lista delle conversazioni sbloccate persiste nella sessione del browser; campo per aggiungerne altre resta sempre visibile.
+- Nessun elenco predefinito di conversazioni.
+
+## 4. Dashboard admin
+
+`AdminDashboard`:
+- Super admin: vede tutte le conversazioni (come oggi) + nuova voce di menu "Utenti".
+- Sub admin: vede solo le conversazioni dove `created_by = auth.uid()`.
+- Ogni card mostra anche il codice di accesso con pulsante "copia".
+
+## 5. Pagina Utenti (super admin)
+
+Nuova route `/utenti` + voce nell'`AppHeader` visibile solo se `profile.role === 'super_admin'`.
+
+Pagina con tabella di tutti gli utenti (nome, cognome, username, role, is_guest). Per ogni riga un `Select` con opzioni `super_admin`, `sub_admin`, `guest` che chiama la funzione RPC `set_user_role(target_user_id, new_role)`. Non si può cambiare il proprio ruolo.
+
+## 6. Creazione conversazione
+
+In `NuovaConversazione`: al submit impostare `created_by = auth.uid()` e generare il `access_code` lato DB (default `gen_random_uuid()` troncato o trigger). Mostrare il codice generato in toast.
+
+## Dettagli tecnici
+
+- Migration: enum value `super_admin`, update dati esistenti, colonne `created_by` e `access_code`, trigger di generazione codice, nuove funzioni helper, policy aggiornate, RPC `set_user_role`.
+- Frontend: aggiornare `AuthContext`/check ruolo (`isSuperAdmin`, `isSubAdmin`, `isAdminAny`), `AppHeader`, `AdminDashboard`, `GuestDashboard`, `Index`, `ModificaConversazione`, `NuovaConversazione`, nuova pagina `UsersAdmin`, route in `App.tsx`, traduzioni IT/EN.
+- I18n: aggiungere chiavi per "Utenti", "Codice conversazione", "Sblocca", "Codice non valido", etichette ruoli.
+
+## Note di sicurezza
+
+- Il codice di accesso è un gate UI: la SELECT su `conversations`/`areas`/`questions` resta consentita agli authenticated (necessario per far funzionare la chat dell'ospite). Se in futuro serve renderlo segreto, andrà spostato dietro una edge function.
+- `set_user_role` rifiuta chiamate se l'utente non è super admin o se sta tentando di modificare sé stesso.
