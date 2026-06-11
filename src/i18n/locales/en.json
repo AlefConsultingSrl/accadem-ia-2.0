@@ -124,6 +124,7 @@
     "errQuestionEmpty": "Question [{{a}}.{{q}}] cannot be empty.",
     "errNameExists": "A conversation with this name already exists.",
     "createSuccess": "Conversation created successfully!",
+    "accessCodeLabel": "Access code",
     "errSave": "Save error.",
     "confirmBack": "You have unsaved data. Are you sure you want to go back?",
     "confirmDeleteArea": "Are you sure you want to delete this area and all related questions?",

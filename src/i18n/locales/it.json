@@ -124,6 +124,7 @@
     "errQuestionEmpty": "La domanda [{{a}}.{{q}}] non può essere vuota.",
     "errNameExists": "Esiste già una conversazione con questo nome.",
     "createSuccess": "Conversazione creata con successo!",
+    "accessCodeLabel": "Codice di accesso",
     "errSave": "Errore nel salvataggio.",
     "confirmBack": "Hai dati non salvati. Sei sicuro di voler tornare indietro?",
     "confirmDeleteArea": "Sei sicuro di voler eliminare questa area e tutte le domande associate?",
