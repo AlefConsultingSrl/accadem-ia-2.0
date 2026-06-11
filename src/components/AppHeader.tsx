@@ -114,6 +114,9 @@ export default function AppHeader() {
                     <MobileNavItem to="/archivio" label={t("nav.archive")} onClick={closeMobile} />
                   </>
                 )}
+                {isSuperAdmin && (
+                  <MobileNavItem to="/utenti" label={t("nav.users")} onClick={closeMobile} />
+                )}
                 {!isGuest && (
                   <MobileNavItem to="/profilo" label={t("nav.profile")} onClick={closeMobile} />
                 )}
@@ -135,6 +138,9 @@ export default function AppHeader() {
               <NavItem to="/gestione" label={t("nav.manage")} />
               <NavItem to="/archivio" label={t("nav.archive")} />
             </>
+          )}
+          {isSuperAdmin && (
+            <NavItem to="/utenti" label={t("nav.users")} />
           )}
           {!isGuest && (
             <NavItem to="/profilo" label={t("nav.profile")} />
