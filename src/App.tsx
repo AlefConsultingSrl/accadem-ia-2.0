@@ -18,6 +18,7 @@ import Archivio from "./pages/Archivio";
 import GestioneConversazioni from "./pages/GestioneConversazioni";
 import ModificaConversazione from "./pages/ModificaConversazione";
 import ModificaLogica from "./pages/ModificaLogica";
+import UsersAdmin from "./pages/UsersAdmin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -47,6 +48,7 @@ const router = createBrowserRouter([
       { path: "/gestione", element: <GestioneConversazioni /> },
       { path: "/modifica-conversazione/:conversationId", element: <ModificaConversazione /> },
       { path: "/modifica-logica/:conversationId", element: <ModificaLogica /> },
+      { path: "/utenti", element: <UsersAdmin /> },
     ],
   },
   {
