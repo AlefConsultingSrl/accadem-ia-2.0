@@ -1,73 +1,187 @@
-# Welcome to your Lovable project
+# Accadem-IA Chat
 
-## Project info
+PROMPT 1: Setup base + Autenticazione
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+CONTESTO
 
-## How can I edit this code?
+Questo è il primo di 6 prompt per costruire "Accadem-IA", una webapp per erogare survey conversazionali usando Anthropic Claude API. La piattaforma serve studenti di master per raccogliere dati qualitativi tramite conversazioni guidate.
 
-There are several ways of editing your application.
+OUTCOME ATTESI
 
-**Use Lovable**
+Database Supabase con 6 tabelle: users, conversations, areas, questions, logical_connections, completed_conversations
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+Pagina registrazione/login funzionante (primo utente = admin, altri = guest)
 
-Changes made via Lovable will be committed automatically to this repo.
+Header persistente con navigazione + logout
 
-**Use your preferred IDE**
+Layout base con stile estratto da accademialascala.it
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+SPECIFICHE
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Nome e payoff:
 
-Follow these steps:
+Nome: "Accadem-IA" (maiuscole/minuscole/trattini ESATTI)
+
+Payoff sotto il nome nella pagina principale [/]: "Radici nella tradizione, visione nel futuro"
+
+Stile e palette: Estrai manualmente da https://www.accademialascala.it/ e applica:
+
+Palette colori (hex)
+
+Font (Google Fonts)
+
+Elementi grafici e stilistici
+
+Database Supabase:
+
+users
+
+- id (PK, auto)
+
+- username (unique, string)
+
+- password (hashed)
+
+- nome (string)
+
+- cognome (string)
+
+- role (enum: 'admin'/'guest')
+
+- created_at (timestamp)
+
+
+
+
+conversations
+
+- id (PK, auto)
+
+- nome (unique, string)
+
+- status (enum: 'active'/'freezed')
+
+- created_at (timestamp)
+
+- updated_at (timestamp)
+
+
+
+
+areas
+
+- id (PK, auto)
+
+- conversation_id (FK → conversations.id, CASCADE DELETE)
+
+- numero_area (int)
+
+- contenuto_testo (text)
+
+- created_at (timestamp)
+
+
+
+
+questions
+
+- id (PK, auto)
+
+- area_id (FK → areas.id, CASCADE DELETE)
+
+- numero_domanda (int)
+
+- contenuto_testo (text)
+
+- is_freezed (boolean, default false)
+
+- created_at (timestamp)
+
+
+
+
+logical_connections
+
+- id (PK, auto)
+
+- area_id (FK → areas.id, CASCADE DELETE)
+
+- question_from_id (FK → questions.id, CASCADE DELETE)
+
+- question_to_id (FK → questions.id, CASCADE DELETE)
+
+- logic_text (text)
+
+- created_at (timestamp)
+
+
+
+
+completed_conversations
+
+- id (PK, auto)
+
+- conversation_id (FK → conversations.id)
+
+- user_id (FK → users.id)
+
+- full_transcript (JSONB)
+
+- filename (string)
+
+- completed_at (timestamp)
+
+- created_at (timestamp)
+
+CRITICO: Implementa CASCADE DELETE automatico su tutte le FK. Implementa trigger database per ricalcolo automatico di numero_area e numero_domanda dopo eliminazioni (UPDATE sequenziale: se elimino area 2, area 3 diventa area 2).
+
+Registrazione e login:
+
+Campi: username (univoco), nome, cognome, password (minimo 12 caratteri, ripetuta 2 volte)
+
+Primo utente registrato = role 'admin', tutti successivi = role 'guest'
+
+Se username esistente: errore "Username già esistente, scegline un altro"
+
+Password hashed nel database
+
+Header (persistente su tutte le pagine):
+
+Sinistra: nome piattaforma "Accadem-IA"
+
+Centro: navigazione pagine (varia per admin/guest)
+
+Destra: nome/cognome utente + pulsante logout (con modal conferma "Sei sicuro di voler uscire?" Sì/No)
+
+Note UX:
+
+Campi testo stile WhatsApp: espansione verticale min 3 righe, poi scroll verticale
+
+Ogni eliminazione richiede modal conferma generico "Sei sicuro di voler eliminare?" Sì/No
+
+PROSSIMO STEP
+
+Prompt 2 implementerà Dashboard (admin/guest) e pagina Profilo.
+
+This project was built with [Lovable](https://lovable.dev).
+
+**Live app**: https://accadem-ia.lovable.app
+
+## Build with Lovable
+
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/39c615e2-4913-4afe-97f9-db117cc9e6b5).
+
+- **Ship faster**: describe what you want to build and Lovable handles the code.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+
+## Development
+
+Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
+git clone <this-repository-url>
+cd <repository-name>
 npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
 ```
-
-**Edit a file directly in GitHub**
-
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
-
-**Use GitHub Codespaces**
-
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
