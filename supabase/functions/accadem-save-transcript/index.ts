@@ -65,17 +65,31 @@ Deno.serve(async (req) => {
       guestSessionId = guest.id;
     }
 
-    const { error } = await admin.from("completed_conversations").insert({
+    const { data: saved, error } = await admin.from("completed_conversations").insert({
       conversation_id: body.conversationId,
       user_id: userId,
       guest_session_id: guestSessionId,
       full_transcript: body.transcript,
       filename: body.filename,
       completed_at: body.completedAt ?? new Date().toISOString(),
-    });
+    }).select("id").single();
 
-    if (error) {
-      return new Response(JSON.stringify({ error: error.message }), {
+    if (error || !saved) {
+      return new Response(JSON.stringify({ error: error?.message ?? "Salvataggio non riuscito" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const platform = createClient(supabaseUrl, getDefaultSecretKey(), {
+      db: { schema: "platform" },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error: publishError } = await platform.rpc("save_accadem_transcript", {
+      completed_id: saved.id,
+    });
+    if (publishError) {
+      return new Response(JSON.stringify({ error: publishError.message }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
