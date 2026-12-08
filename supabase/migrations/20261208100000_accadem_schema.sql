@@ -388,6 +388,11 @@ REVOKE ALL ON FUNCTION accadem.set_conversation_defaults() FROM PUBLIC;
 REVOKE ALL ON FUNCTION accadem.touch_updated_at() FROM PUBLIC;
 REVOKE ALL ON FUNCTION accadem.renumber_areas() FROM PUBLIC;
 REVOKE ALL ON FUNCTION accadem.renumber_questions() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION accadem.generate_access_code() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION accadem.set_conversation_defaults() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION accadem.touch_updated_at() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION accadem.renumber_areas() TO authenticated, service_role;
+GRANT EXECUTE ON FUNCTION accadem.renumber_questions() TO authenticated, service_role;
 CREATE FUNCTION accadem.participant_names(_ids uuid[])
 RETURNS TABLE (id uuid, nome text, cognome text)
 LANGUAGE sql
@@ -411,6 +416,7 @@ AS $$
 $$;
 
 REVOKE ALL ON FUNCTION accadem.require_completion_owner() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION accadem.require_completion_owner() TO authenticated, service_role;
 REVOKE ALL ON FUNCTION accadem.participant_names(uuid[]) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION accadem.participant_names(uuid[]) TO authenticated, service_role;
 REVOKE ALL ON FUNCTION accadem.can_manage_conversation(uuid, uuid) FROM PUBLIC;
