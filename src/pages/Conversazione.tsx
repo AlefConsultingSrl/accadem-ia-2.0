@@ -6,6 +6,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { compileSystemPrompt } from "@/utils/systemPromptCompiler";
 import { streamChat, type ChatMessage } from "@/lib/chatStream";
+import { saveTranscript } from "@/lib/saveTranscript";
 import { Button } from "@/components/ui/button";
 import { Send } from "lucide-react";
 import ConfirmDialog from "@/components/ConfirmDialog";
@@ -82,13 +83,14 @@ export default function Conversazione() {
     const filename = buildCutFilename(now);
     const transcript = msgs.map((m) => ({ role: m.role, text: m.content }));
 
-    supabase.from("completed_conversations").insert({
-      conversation_id: conversationId,
-      user_id: profile.id,
-      full_transcript: transcript,
+    void saveTranscript({
+      profile,
+      accessToken: accessTokenRef.current,
+      conversationId,
       filename,
-      completed_at: now.toISOString(),
-    }).then(() => {});
+      transcript,
+      completedAt: now.toISOString(),
+    });
   };
 
   const saveAbandonedViaBeacon = () => {
@@ -99,29 +101,14 @@ export default function Conversazione() {
     const filename = buildCutFilename(now);
     const transcript = msgs.map((m) => ({ role: m.role, text: m.content }));
 
-    const url = `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/completed_conversations`;
-    const body = JSON.stringify({
-      conversation_id: conversationId,
-      user_id: profile.id,
-      full_transcript: transcript,
+    void saveTranscript({
+      profile,
+      accessToken: accessTokenRef.current,
+      conversationId,
       filename,
-      completed_at: now.toISOString(),
+      transcript,
+      completedAt: now.toISOString(),
     });
-
-    const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-    const token = accessTokenRef.current;
-
-    fetch(url, {
-      method: "POST",
-      keepalive: true,
-      headers: {
-        "Content-Type": "application/json",
-        "apikey": anonKey,
-        "Authorization": `Bearer ${token || anonKey}`,
-        "Prefer": "return=minimal",
-      },
-      body,
-    }).catch(() => {});
   };
 
   useEffect(() => {
@@ -315,11 +302,14 @@ export default function Conversazione() {
     const dateStr = `${String(today.getDate()).padStart(2, "0")}-${String(today.getMonth() + 1).padStart(2, "0")}-${today.getFullYear()}`;
     const baseFilename = `${convName}${profile.cognome}${profile.nome}${dateStr}`;
 
+    const ownerFilter = profile.is_guest
+      ? { column: "guest_session_id" as const, value: profile.id }
+      : { column: "user_id" as const, value: profile.id };
     const { data: existing } = await supabase
       .from("completed_conversations")
       .select("filename")
       .eq("conversation_id", conversationId)
-      .eq("user_id", profile.id)
+      .eq(ownerFilter.column, ownerFilter.value)
       .like("filename", `${baseFilename}%`);
 
     let filename = baseFilename;
@@ -332,12 +322,13 @@ export default function Conversazione() {
       text: m.content,
     }));
 
-    const { error } = await supabase.from("completed_conversations").insert({
-      conversation_id: conversationId,
-      user_id: profile.id,
-      full_transcript: transcript,
+    const error = await saveTranscript({
+      profile,
+      accessToken: session?.access_token ?? null,
+      conversationId,
       filename,
-      completed_at: today.toISOString(),
+      transcript,
+      completedAt: today.toISOString(),
     });
 
     if (error) {

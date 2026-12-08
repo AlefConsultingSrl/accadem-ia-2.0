@@ -27,8 +27,10 @@
   },
   "auth": {
     "login": "Sign in",
+    "loginTitle": "Administrator sign-in",
+    "email": "Email",
     "register": "Sign up",
-    "loginDesc": "Enter your credentials to sign in",
+    "loginDesc": "Accounts are managed in ALTA Studio",
     "registerDesc": "Create your account to get started",
     "username": "Username",
     "usernamePlaceholder": "Your username",

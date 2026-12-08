@@ -1,136 +1,106 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { User, Session } from "@supabase/supabase-js";
-import type { Tables } from "@/integrations/supabase/types";
-
-type UserProfile = Tables<"users">;
+import { guestStorageKey, type AppProfile, type AppRole } from "@/lib/identity";
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
-  profile: UserProfile | null;
+  profile: AppProfile | null;
   loading: boolean;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-async function registerGuest(): Promise<UserProfile | null> {
-  try {
-    const { data, error } = await supabase.functions.invoke("register-guest", {
-      body: {},
-    });
-    if (error) {
-      console.error("register-guest error", error);
-      return null;
-    }
-    return (data as { profile: UserProfile })?.profile ?? null;
-  } catch (e) {
-    console.error("register-guest invoke failed", e);
-    return null;
-  }
+function platformRole(value: string): AppRole {
+  if (value === "super_admin" || value === "sub_admin" || value === "user") return value;
+  return "user";
+}
+
+async function loadPlatformProfile(userId: string): Promise<AppProfile | null> {
+  const { data } = await supabase
+    .schema("platform")
+    .from("profiles")
+    .select("id, email, first_name, last_name, role")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!data) return null;
+  return {
+    id: data.id,
+    email: data.email,
+    nome: data.first_name ?? "",
+    cognome: data.last_name ?? "",
+    role: platformRole(data.role),
+    is_guest: false,
+  };
+}
+
+async function ensureGuest(): Promise<AppProfile | null> {
+  const stored = localStorage.getItem(guestStorageKey);
+  const { data, error } = await supabase.functions.invoke<{ guest?: { id: string; ip_hash: string | null } }>(
+    "accadem-register-guest",
+    { body: { guestId: stored } },
+  );
+  if (error || !data?.guest?.id) return null;
+  localStorage.setItem(guestStorageKey, data.guest.id);
+  const shortHash = String(data.guest.ip_hash ?? "").slice(0, 8);
+  return {
+    id: data.guest.id,
+    email: null,
+    nome: "Ospite",
+    cognome: shortHash,
+    role: "guest",
+    is_guest: true,
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [profile, setProfile] = useState<AppProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const profileFetchRef = useRef<{ userId: string; promise: Promise<UserProfile | null> } | null>(null);
-
-  const fetchProfile = async (userId: string) => {
-    if (profileFetchRef.current?.userId === userId) {
-      return profileFetchRef.current.promise;
-    }
-
-    const promise = (async () => {
-      const { data } = await supabase
-        .from("users")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle();
-      if (data) {
-        setProfile(data);
-        return data;
-      }
-      // No profile yet → likely an anonymous session needing guest registration
-      const created = await registerGuest();
-      if (created) setProfile(created);
-      return created;
-    })().finally(() => {
-      if (profileFetchRef.current?.userId === userId) {
-        profileFetchRef.current = null;
-      }
-    });
-
-    profileFetchRef.current = { userId, promise };
-    return promise;
-  };
 
   useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, newSession) => {
-        setSession(newSession);
-        setUser(newSession?.user ?? null);
-        if (newSession?.user) {
-          setTimeout(() => fetchProfile(newSession.user.id), 0);
-        } else {
-          setProfile(null);
-        }
-      }
-    );
+    let active = true;
 
-    (async () => {
-      const { data: { session: existing } } = await supabase.auth.getSession();
-      if (existing) {
-        setSession(existing);
-        setUser(existing.user);
-        const existingProfile = await fetchProfile(existing.user.id);
-        if (!existingProfile) {
-          await supabase.auth.signOut();
-          const { data: retryData } = await supabase.auth.signInAnonymously();
-          if (retryData.session && retryData.user) {
-            setSession(retryData.session);
-            setUser(retryData.user);
-            await fetchProfile(retryData.user.id);
-          }
-        }
-      } else {
-        // Auto sign-in as anonymous guest
-        const { data, error } = await supabase.auth.signInAnonymously();
-        if (error) {
-          console.error("Anonymous sign-in failed", error);
-        } else if (data.session) {
-          setSession(data.session);
-          setUser(data.user);
-          const guestProfile = await fetchProfile(data.user!.id);
-          if (!guestProfile) {
-            await supabase.auth.signOut();
-            const { data: retryData } = await supabase.auth.signInAnonymously();
-            if (retryData.session && retryData.user) {
-              setSession(retryData.session);
-              setUser(retryData.user);
-              await fetchProfile(retryData.user.id);
-            }
-          }
-        }
+    const apply = async (next: Session | null) => {
+      if (!active) return;
+      setSession(next);
+      setUser(next?.user ?? null);
+      if (next?.user) {
+        const platformProfile = await loadPlatformProfile(next.user.id);
+        if (!active) return;
+        setProfile(platformProfile);
+        return;
       }
-      setLoading(false);
-    })();
+      const guest = await ensureGuest();
+      if (!active) return;
+      setProfile(guest);
+    };
 
-    return () => subscription.unsubscribe();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
+      void apply(next);
+    });
+
+    void supabase.auth.getSession().then(async ({ data }) => {
+      await apply(data.session);
+      if (active) setLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    setProfile(null);
-    // Immediately re-create anonymous session so site remains usable
-    const { data } = await supabase.auth.signInAnonymously();
-    if (data?.session) {
-      setSession(data.session);
-      setUser(data.user);
-      await fetchProfile(data.user!.id);
-    }
+    localStorage.removeItem(guestStorageKey);
+    const guest = await ensureGuest();
+    setUser(null);
+    setSession(null);
+    setProfile(guest);
   };
 
   return (

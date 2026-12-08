@@ -9,9 +9,12 @@ const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 // import { supabase } from "@/integrations/supabase/client";
 
 export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  db: { schema: "accadem" as "public" },
   auth: {
     storage: localStorage,
+    storageKey: "alta-accadem-session",
     persistSession: true,
-    autoRefreshToken: true,
-  }
+    detectSessionInUrl: false,
+    autoRefreshToken: false,
+  },
 });

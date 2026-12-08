@@ -27,8 +27,10 @@
   },
   "auth": {
     "login": "Accedi",
+    "loginTitle": "Accesso amministratore",
+    "email": "Email",
     "register": "Registrati",
-    "loginDesc": "Inserisci le tue credenziali per accedere",
+    "loginDesc": "Gli account si gestiscono da ALTA Studio",
     "registerDesc": "Crea il tuo account per iniziare",
     "username": "Username",
     "usernamePlaceholder": "Il tuo username",

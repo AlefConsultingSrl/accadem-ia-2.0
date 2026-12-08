@@ -53,8 +53,9 @@ export type Database = {
           created_at: string | null
           filename: string | null
           full_transcript: Json | null
+          guest_session_id: string | null
           id: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           completed_at?: string | null
@@ -62,8 +63,9 @@ export type Database = {
           created_at?: string | null
           filename?: string | null
           full_transcript?: Json | null
+          guest_session_id?: string | null
           id?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           completed_at?: string | null
@@ -71,8 +73,9 @@ export type Database = {
           created_at?: string | null
           filename?: string | null
           full_transcript?: Json | null
+          guest_session_id?: string | null
           id?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -213,36 +216,27 @@ export type Database = {
           },
         ]
       }
-      users: {
+      guest_sessions: {
         Row: {
-          cognome: string
-          created_at: string | null
+          created_at: string
           id: string
           ip_hash: string | null
           is_guest: boolean
-          nome: string
-          role: Database["public"]["Enums"]["user_role"]
-          username: string
+          user_id: string | null
         }
         Insert: {
-          cognome: string
-          created_at?: string | null
-          id: string
-          ip_hash?: string | null
-          is_guest?: boolean
-          nome: string
-          role?: Database["public"]["Enums"]["user_role"]
-          username: string
-        }
-        Update: {
-          cognome?: string
-          created_at?: string | null
+          created_at?: string
           id?: string
           ip_hash?: string | null
           is_guest?: boolean
-          nome?: string
-          role?: Database["public"]["Enums"]["user_role"]
-          username?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          is_guest?: boolean
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -256,19 +250,53 @@ export type Database = {
         Returns: boolean
       }
       generate_access_code: { Args: never; Returns: string }
-      is_admin: { Args: { _user_id: string }; Returns: boolean }
-      is_super_admin: { Args: { _user_id: string }; Returns: boolean }
-      set_user_role: {
-        Args: {
-          _new_role: Database["public"]["Enums"]["user_role"]
-          _target_user_id: string
-        }
-        Returns: undefined
+      participant_names: {
+        Args: { _ids: string[] }
+        Returns: { id: string; nome: string; cognome: string }[]
       }
     }
     Enums: {
       conversation_status: "active" | "freezed"
-      user_role: "super_admin" | "guest" | "sub_admin"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  platform: {
+    Tables: {
+      profiles: {
+        Row: {
+          email: string
+          first_name: string | null
+          id: string
+          last_name: string | null
+          role: "user" | "sub_admin" | "super_admin"
+        }
+        Insert: {
+          email: string
+          first_name?: string | null
+          id: string
+          last_name?: string | null
+          role?: "user" | "sub_admin" | "super_admin"
+        }
+        Update: {
+          email?: string
+          first_name?: string | null
+          id?: string
+          last_name?: string | null
+          role?: "user" | "sub_admin" | "super_admin"
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
     }
     CompositeTypes: {
       [_ in never]: never
@@ -397,7 +425,6 @@ export const Constants = {
   public: {
     Enums: {
       conversation_status: ["active", "freezed"],
-      user_role: ["super_admin", "guest", "sub_admin"],
     },
   },
 } as const

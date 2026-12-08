@@ -1,4 +1,10 @@
-project_id = "jvvijsmimclqzcptwdta"
+project_id = "xoakwrbmfoxsrxzxojir"
 
-[functions.register-guest]
+[functions.accadem-register-guest]
+verify_jwt = false
+
+[functions.accadem-conversation-chat]
+verify_jwt = false
+
+[functions.accadem-save-transcript]
 verify_jwt = false

@@ -29,7 +29,8 @@ import TranscriptModal from "@/components/archivio/TranscriptModal";
 interface CompletedRow {
   id: string;
   conversation_id: string | null;
-  user_id: string;
+  user_id: string | null;
+  guest_session_id: string | null;
   full_transcript: any;
   filename: string | null;
   completed_at: string | null;
@@ -70,13 +71,13 @@ export default function Archivio() {
       return;
     }
 
-    const userIds = [...new Set((completed || []).map(c => c.user_id))];
+    const userIds = [...new Set((completed || []).map(c => c.user_id).filter((id): id is string => Boolean(id)))];
     const convIds = [...new Set((completed || []).filter(c => c.conversation_id).map(c => c.conversation_id!))];
 
     const [usersRes, convsRes] = await Promise.all([
       userIds.length > 0
-        ? supabase.from("users").select("id, nome, cognome").in("id", userIds)
-        : Promise.resolve({ data: [] }),
+        ? supabase.rpc("participant_names", { _ids: userIds })
+        : Promise.resolve({ data: [] as { id: string; nome: string; cognome: string }[] }),
       convIds.length > 0
         ? supabase.from("conversations").select("id, nome").in("id", convIds)
         : Promise.resolve({ data: [] }),
@@ -86,12 +87,12 @@ export default function Archivio() {
     const convsMap = new Map((convsRes.data || []).map(c => [c.id, c]));
 
     const enriched: CompletedRow[] = (completed || []).map(c => {
-      const user = usersMap.get(c.user_id);
+      const user = c.user_id ? usersMap.get(c.user_id) : undefined;
       const conv = c.conversation_id ? convsMap.get(c.conversation_id) : null;
       return {
         ...c,
-        user_nome: user?.nome || "—",
-        user_cognome: user?.cognome || "—",
+        user_nome: c.guest_session_id ? t("auth.guest") : user?.nome || "—",
+        user_cognome: c.guest_session_id ? "" : user?.cognome || "—",
         conversation_nome: conv?.nome || null,
       };
     });
