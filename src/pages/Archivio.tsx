@@ -141,7 +141,7 @@ export default function Archivio() {
 
   return (
     <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold">{t("archive.title")}</h1>
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{t("archive.title")}</h1>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="space-y-1">

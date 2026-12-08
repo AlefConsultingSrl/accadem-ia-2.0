@@ -4,12 +4,12 @@ import PoweredByAlta from "./PoweredByAlta";
 
 export default function AppLayout() {
   return (
-    <div className="min-h-screen flex flex-col bg-background">
+    <div className="min-h-screen flex flex-col">
       <AppHeader />
       <main className="flex-1">
         <Outlet />
       </main>
-      <PoweredByAlta variant="light" />
+      <PoweredByAlta variant="dark" />
     </div>
   );
 }

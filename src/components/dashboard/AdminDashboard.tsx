@@ -42,7 +42,7 @@ export default function AdminDashboard() {
   return (
     <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="font-display text-2xl sm:text-3xl font-bold">{t("dashboard.title")}</h1>
+        <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{t("dashboard.title")}</h1>
         <Button onClick={() => navigate("/nuova-conversazione")} className="gap-2 min-h-[44px]">
           <Plus className="h-4 w-4" />
           {t("dashboard.createNew")}

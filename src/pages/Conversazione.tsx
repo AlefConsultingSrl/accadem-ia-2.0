@@ -387,14 +387,14 @@ export default function Conversazione() {
         }}>
           ← <span className="hidden sm:inline ml-1">{t("nav.dashboard")}</span>
         </Button>
-        <h1 className="font-display text-sm sm:text-lg font-bold truncate mx-2 sm:mx-4 flex-1 text-center">{convName}</h1>
+        <h1 className="text-sm sm:text-lg font-semibold tracking-tight truncate mx-2 sm:mx-4 flex-1 text-center">{convName}</h1>
         <div className="w-10 sm:w-20" />
       </div>
 
       <div className="flex-1 overflow-y-auto px-3 sm:px-4 py-4 space-y-3">
         {messages.length === 0 && !isLoading && (
           <div className="text-center text-muted-foreground py-12">
-            <p className="font-display text-lg">{t("conversation.starting")}</p>
+            <p className="text-lg font-semibold tracking-tight">{t("conversation.starting")}</p>
           </div>
         )}
         {messages.map((msg, i) => (
@@ -403,7 +403,7 @@ export default function Conversazione() {
             className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
-              className={`max-w-[90%] sm:max-w-[75%] rounded-lg px-3 sm:px-4 py-2 text-sm whitespace-pre-wrap ${
+              className={`max-w-[90%] sm:max-w-[75%] rounded-xl px-3 sm:px-4 py-2 text-sm whitespace-pre-wrap ${
                 msg.role === "user"
                   ? "bg-primary text-primary-foreground rounded-br-sm"
                   : "bg-muted text-foreground rounded-bl-sm"
@@ -415,7 +415,7 @@ export default function Conversazione() {
         ))}
         {isLoading && messages[messages.length - 1]?.role !== "assistant" && (
           <div className="flex justify-start">
-            <div className="bg-muted text-muted-foreground rounded-lg px-4 py-2 text-sm">
+            <div className="bg-muted text-muted-foreground rounded-xl px-4 py-2 text-sm">
               {t("conversation.writing")}
             </div>
           </div>

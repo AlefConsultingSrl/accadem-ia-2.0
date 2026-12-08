@@ -154,7 +154,7 @@ export default function ModificaLogica() {
         <Button variant="outline" onClick={() => showConfirm(t("logic.confirmBackEdit"), () => navigate(`/modifica-conversazione/${conversationId}`))} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
           <ArrowLeft className="h-4 w-4" /> <span className="hidden sm:inline">{t("common.back")}</span>
         </Button>
-        <h1 className="font-display text-base sm:text-xl font-bold truncate mx-2">{t("logic.editTitle")}</h1>
+        <h1 className="text-base sm:text-xl font-semibold tracking-tight truncate mx-2">{t("logic.editTitle")}</h1>
         <Button onClick={handleSave} disabled={saving} className="gap-1 sm:gap-2 min-h-[44px] sm:min-h-0" size="sm">
           <Check className="h-4 w-4" /> <span className="hidden sm:inline">{saving ? t("common.saving") : t("logic.save")}</span>
           <span className="sm:hidden">{saving ? t("logic.savingShort") : t("logic.saveShort")}</span>

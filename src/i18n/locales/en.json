@@ -68,7 +68,8 @@
     "manage": "Manage conversations",
     "archive": "Archive",
     "profile": "Profile",
-    "users": "Users"
+    "users": "Users",
+    "logout": "Log out"
   },
   "dashboard": {
     "title": "Dashboard",

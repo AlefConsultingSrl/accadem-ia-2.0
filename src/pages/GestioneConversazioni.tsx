@@ -95,7 +95,7 @@ export default function GestioneConversazioni() {
 
   return (
     <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold">{t("manage.title")}</h1>
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{t("manage.title")}</h1>
 
       <div className="max-w-sm space-y-1">
         <Label className="text-xs">{t("manage.search")}</Label>

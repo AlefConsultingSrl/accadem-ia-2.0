@@ -20,8 +20,8 @@ export default function LanguageSwitcher({ className, compact = false }: Props) 
       role="group"
       aria-label={t("language.switchTo")}
       className={cn(
-        "inline-flex items-center rounded-md border border-border overflow-hidden bg-background/40",
-        className
+        "inline-flex items-center rounded-xl border border-border bg-transparent p-1 font-sans text-[13px] font-medium",
+        className,
       )}
     >
       {(["it", "en"] as const).map((lng) => {
@@ -34,11 +34,11 @@ export default function LanguageSwitcher({ className, compact = false }: Props) 
             aria-pressed={active}
             aria-label={lng === "it" ? t("language.italian") : t("language.english")}
             className={cn(
-              "uppercase text-xs font-semibold px-2 transition-colors",
-              compact ? "min-h-[32px] min-w-[32px]" : "min-h-[44px] min-w-[44px]",
+              "uppercase rounded-lg transition-colors",
+              compact ? "h-8 min-w-[32px] px-2" : "h-8 min-w-[44px] px-3",
               active
                 ? "bg-primary text-primary-foreground"
-                : "text-secondary-foreground hover:bg-secondary/80"
+                : "text-muted-foreground hover:text-foreground",
             )}
           >
             {lng}

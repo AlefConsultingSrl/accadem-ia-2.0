@@ -33,10 +33,10 @@ function NavItem({ to, label, onClick }: { to: string; label: string; onClick?: 
       to={to}
       onClick={onClick}
       className={cn(
-        "text-sm font-medium transition-colors",
+        "text-[13px] font-medium transition-colors",
         isActive
-          ? "text-primary"
-          : "text-secondary-foreground hover:text-primary"
+          ? "text-foreground"
+          : "text-muted-foreground hover:text-foreground"
       )}
     >
       {label}
@@ -52,10 +52,10 @@ function MobileNavItem({ to, label, onClick }: { to: string; label: string; onCl
       to={to}
       onClick={onClick}
       className={cn(
-        "block py-3 px-4 text-base font-medium rounded-md transition-colors min-h-[44px] flex items-center",
+        "block py-3 px-4 text-[13px] font-medium rounded-xl transition-colors min-h-[44px] flex items-center",
         isActive
-          ? "text-primary bg-primary/10"
-          : "text-secondary-foreground hover:bg-secondary/80"
+          ? "text-foreground bg-white/10"
+          : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
       )}
     >
       {label}
@@ -82,19 +82,19 @@ export default function AppHeader() {
     : `${profile?.nome ?? ""} ${profile?.cognome ?? ""}`.trim();
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-secondary">
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/80 backdrop-blur-md">
       <div className="container flex h-14 sm:h-16 items-center justify-between">
         {/* Left: Brand + Mobile hamburger */}
         <div className="flex items-center gap-2">
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden text-secondary-foreground min-h-[44px] min-w-[44px]">
+              <Button variant="ghost" size="icon" className="md:hidden text-foreground min-h-[44px] min-w-[44px]">
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-72 bg-secondary border-border">
+            <SheetContent side="left" className="w-72 bg-card border-border">
               <SheetHeader className="text-left pb-4">
-                <SheetTitle className="font-display text-lg text-primary-foreground">
+                <SheetTitle className="text-lg font-semibold tracking-tight text-foreground">
                   Accadem-IA
                 </SheetTitle>
                 <p className="text-xs text-muted-foreground">
@@ -120,7 +120,7 @@ export default function AppHeader() {
             </SheetContent>
           </Sheet>
 
-          <Link to="/" className="font-display text-lg sm:text-xl font-bold text-primary-foreground tracking-wide">
+          <Link to="/" className="text-lg sm:text-xl font-semibold tracking-tight text-foreground">
             Accadem-IA
           </Link>
         </div>
@@ -145,14 +145,18 @@ export default function AppHeader() {
           <div className="hidden md:block">
             <LanguageSwitcher compact />
           </div>
-          <span className="hidden sm:inline text-sm text-secondary-foreground">
+          <span className="hidden sm:inline text-sm text-muted-foreground">
             {displayName}
           </span>
           {!isGuest && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="text-secondary-foreground hover:text-primary min-h-[44px] min-w-[44px]">
+                <Button
+                  variant="outline"
+                  className="h-10 gap-2 px-3 text-[13px] font-medium"
+                >
                   <LogOut className="h-4 w-4" />
+                  {t("nav.logout")}
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent>

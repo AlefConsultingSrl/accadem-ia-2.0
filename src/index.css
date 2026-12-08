@@ -1,97 +1,52 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Source+Sans+3:wght@300;400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* Alta Studio palette, expressed as HSL channels for the existing Tailwind theme. */
+
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 0 0% 8%;
+    --background: 217 65% 12%;
+    --foreground: 210 40% 98%;
 
-    --card: 0 0% 98%;
-    --card-foreground: 0 0% 8%;
+    --card: 221 65% 7%;
+    --card-foreground: 210 40% 98%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 8%;
+    --popover: 221 65% 7%;
+    --popover-foreground: 210 40% 98%;
 
-    --primary: 350 85% 46%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 217 65% 12%;
 
-    --secondary: 0 0% 10%;
-    --secondary-foreground: 0 0% 98%;
+    --secondary: 217 32% 16%;
+    --secondary-foreground: 210 40% 98%;
 
-    --muted: 0 0% 94%;
-    --muted-foreground: 0 0% 40%;
+    --muted: 217 32% 16%;
+    --muted-foreground: 214 18% 72%;
 
-    --accent: 40 60% 50%;
-    --accent-foreground: 0 0% 100%;
+    --accent: 217 28% 18%;
+    --accent-foreground: 210 40% 98%;
 
-    --destructive: 0 84.2% 60.2%;
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 88%;
-    --input: 0 0% 88%;
-    --ring: 350 85% 46%;
+    --border: 220 24% 24%;
+    --input: 220 28% 16%;
+    --ring: 210 20% 78%;
 
-    --radius: 0.375rem;
+    --radius: 0.75rem;
 
-    --sidebar-background: 0 0% 4%;
-    --sidebar-foreground: 0 0% 90%;
-    --sidebar-primary: 350 85% 46%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 12%;
-    --sidebar-accent-foreground: 0 0% 90%;
-    --sidebar-border: 0 0% 18%;
-    --sidebar-ring: 350 85% 46%;
+    --sidebar-background: 221 65% 7%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 210 40% 98%;
+    --sidebar-primary-foreground: 217 65% 12%;
+    --sidebar-accent: 217 32% 16%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 220 24% 24%;
+    --sidebar-ring: 210 20% 78%;
 
-    /* Custom tokens */
-    --scala-red: 350 85% 46%;
-    --scala-black: 0 0% 4%;
-    --scala-gold: 40 60% 50%;
-    --scala-cream: 40 30% 96%;
-
-    --font-display: 'Playfair Display', serif;
-    --font-body: 'Source Sans 3', sans-serif;
-  }
-
-  .dark {
-    --background: 0 0% 4%;
-    --foreground: 0 0% 95%;
-
-    --card: 0 0% 8%;
-    --card-foreground: 0 0% 95%;
-
-    --popover: 0 0% 8%;
-    --popover-foreground: 0 0% 95%;
-
-    --primary: 350 85% 50%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 0 0% 14%;
-    --secondary-foreground: 0 0% 95%;
-
-    --muted: 0 0% 14%;
-    --muted-foreground: 0 0% 60%;
-
-    --accent: 40 60% 50%;
-    --accent-foreground: 0 0% 100%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 95%;
-
-    --border: 0 0% 18%;
-    --input: 0 0% 18%;
-    --ring: 350 85% 50%;
-
-    --sidebar-background: 0 0% 4%;
-    --sidebar-foreground: 0 0% 90%;
-    --sidebar-primary: 350 85% 50%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 12%;
-    --sidebar-accent-foreground: 0 0% 90%;
-    --sidebar-border: 0 0% 18%;
-    --sidebar-ring: 350 85% 50%;
+    --font-display: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
   }
 }
 
@@ -100,23 +55,62 @@
     @apply border-border;
   }
 
-  body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-body);
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    background-color: hsl(var(--background));
+    color-scheme: dark;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-family: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+    background-image:
+      radial-gradient(ellipse 120% 80% at 50% 0%, hsl(217 52% 19%) 0%, transparent 55%),
+      radial-gradient(ellipse 90% 70% at 50% 100%, hsl(222 48% 6%) 0%, transparent 50%);
+    background-attachment: fixed;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-semibold tracking-tight;
+  }
+
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus {
+    -webkit-text-fill-color: hsl(var(--foreground));
+    caret-color: hsl(var(--foreground));
+    box-shadow: 0 0 0 1000px hsl(var(--card)) inset;
+    transition: background-color 99999s ease-out;
   }
 }
 
 @layer components {
   .scala-textarea {
-    @apply w-full rounded-md border border-input bg-background px-3 py-2 text-sm;
+    @apply w-full rounded-xl border border-border bg-card px-4 py-3 text-sm text-foreground;
     min-height: 4.5rem;
     max-height: 12rem;
     overflow-y: auto;
     resize: vertical;
-    font-family: var(--font-body);
+    font-family: "Inter Tight", ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .scala-textarea::placeholder {
+    color: hsl(var(--muted-foreground) / 0.7);
+  }
+
+  .scala-textarea:focus-visible {
+    outline: none;
+    border-color: hsl(var(--foreground) / 0.4);
   }
 }

@@ -36,7 +36,7 @@ export default function Profile() {
 
   return (
     <div className="container py-6 sm:py-8 max-w-lg animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">{t("profile.title")}</h1>
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-6">{t("profile.title")}</h1>
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">{t("profile.yourData")}</CardTitle>

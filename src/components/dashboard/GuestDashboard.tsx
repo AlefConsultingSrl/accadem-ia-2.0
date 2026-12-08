@@ -87,7 +87,7 @@ export default function GuestDashboard() {
 
   return (
     <div className="container py-6 sm:py-8 space-y-6 animate-fade-in px-4 sm:px-6 max-w-2xl">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold">{t("dashboard.title")}</h1>
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{t("dashboard.title")}</h1>
 
       <Card>
         <CardContent className="py-5 space-y-3">

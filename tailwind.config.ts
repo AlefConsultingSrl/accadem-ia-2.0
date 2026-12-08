@@ -14,8 +14,9 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["Playfair Display", "serif"],
-        body: ["Source Sans 3", "sans-serif"],
+        sans: ['"Inter Tight"', "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ['"Inter Tight"', "ui-sans-serif", "system-ui", "sans-serif"],
+        body: ['"Inter Tight"', "ui-sans-serif", "system-ui", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -50,12 +51,6 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
-        },
-        scala: {
-          red: "hsl(var(--scala-red))",
-          black: "hsl(var(--scala-black))",
-          gold: "hsl(var(--scala-gold))",
-          cream: "hsl(var(--scala-cream))",
         },
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",

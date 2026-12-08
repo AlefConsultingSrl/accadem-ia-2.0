@@ -193,7 +193,7 @@ export default function NuovaConversazione() {
 
   return (
     <div className="container py-6 sm:py-8 max-w-3xl animate-fade-in px-4 sm:px-6">
-      <h1 className="font-display text-2xl sm:text-3xl font-bold mb-6">{t("newConv.title")}</h1>
+      <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight mb-6">{t("newConv.title")}</h1>
 
       <div className="mb-6 space-y-2">
         <Label htmlFor="conv-nome" className="text-base font-semibold">{t("newConv.convName")}</Label>

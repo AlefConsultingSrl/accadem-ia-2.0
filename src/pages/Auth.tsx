@@ -19,7 +19,7 @@ export default function Auth() {
   }, [loading, profile, navigate]);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4">
       <div className="absolute top-4 right-4">
         <LanguageSwitcher />
       </div>
@@ -40,7 +40,7 @@ export default function Auth() {
           </Button>
         </CardContent>
       </Card>
-      <PoweredByAlta />
+      <PoweredByAlta variant="dark" />
     </div>
   );
 }
