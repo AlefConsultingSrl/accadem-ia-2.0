@@ -19,6 +19,7 @@ import GestioneConversazioni from "./pages/GestioneConversazioni";
 import ModificaConversazione from "./pages/ModificaConversazione";
 import ModificaLogica from "./pages/ModificaLogica";
 import NotFound from "./pages/NotFound";
+import { accademRouterBasename } from "./lib/app-base";
 
 const queryClient = new QueryClient();
 
@@ -53,7 +54,7 @@ const router = createBrowserRouter([
     path: "*",
     element: <NotFound />,
   },
-]);
+], { basename: accademRouterBasename(import.meta.env.BASE_URL) });
 
 function HtmlLangSync() {
   const { i18n } = useTranslation();
